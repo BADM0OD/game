@@ -3095,22 +3095,44 @@ body.show-cursor #btn-menu{pointer-events:auto}
 
   /* ---------------- 物品悬停提示 ---------------- */
   const tipEl = $('#tip');
-  function bindTips(root) {
-    if (!root) return;
-    root.querySelectorAll('[data-item]').forEach(el => {
-      el.addEventListener('mouseenter', ev => {
-        const def = D.ITEMS[el.dataset.item];
-        if (!def) return;
-        let label = def.name;
-        if (el.dataset.bait && D.ITEMS[el.dataset.bait]) label += '（' + D.ITEMS[el.dataset.bait].name + '）';
-        if (el.dataset.dur) label += '（耐久 ' + el.dataset.dur + '/' + D.TOOL_DUR + '）';
-        tipEl.textContent = label;
-        tipEl.hidden = false;
-        moveTip(ev);
-      });
-      el.addEventListener('mousemove', moveTip);
-      el.addEventListener('mouseleave', () => { tipEl.hidden = true; });
-    });
+  function hideTip() {
+    if (!tipEl.hidden) { tipEl.hidden = true; tipEl.textContent = ''; }
+  }
+  function showTip(el, ev) {
+    const def = el.dataset && el.dataset.item ? D.ITEMS[el.dataset.item] : null;
+    if (!def) { hideTip(); return; }
+    let label = def.name;
+    if (el.dataset.bait && D.ITEMS[el.dataset.bait]) label += '（' + D.ITEMS[el.dataset.bait].name + '）';
+    if (el.dataset.dur) label += '（耐久 ' + el.dataset.dur + '/' + D.TOOL_DUR + '）';
+    tipEl.textContent = label;
+    tipEl.hidden = false;
+    if (ev) moveTip(ev);
+  }
+  // 事件委托：物品格被重绘/消失时不会残留名字
+  let tipBound = false;
+  function bindTips() {
+    if (tipBound) return;
+    tipBound = true;
+    document.addEventListener('pointerover', ev => {
+      const el = ev.target && ev.target.closest ? ev.target.closest('[data-item]') : null;
+      if (el) showTip(el, ev); else hideTip();
+    }, true);
+    document.addEventListener('pointermove', ev => {
+      if (!tipEl.hidden) moveTip(ev);
+    }, true);
+    document.addEventListener('pointerout', ev => {
+      const el = ev.target && ev.target.closest ? ev.target.closest('[data-item]') : null;
+      if (!el) return;
+      const to = ev.relatedTarget;
+      if (to && el.contains(to)) return;
+      hideTip();
+    }, true);
+    document.addEventListener('pointerdown', hideTip, true);
+    document.addEventListener('wheel', hideTip, true);
+    document.addEventListener('scroll', hideTip, true);
+    window.addEventListener('blur', hideTip);
+    // 鼠标彻底离开窗口
+    document.addEventListener('mouseleave', hideTip);
   }
   function moveTip(ev) {
     tipEl.style.left = (ev.clientX + 14) + 'px';
@@ -3129,6 +3151,7 @@ body.show-cursor #btn-menu{pointer-events:auto}
       (it && it.bait ? ' data-bait="' + it.bait + '"' : '') + '>' + num + body + cnt + '</div>';
   }
   function paintHotbar() {
+    hideTip();
     const inv = G.inv();
     hotbar.innerHTML = inv.hotbar.map((it, i) =>
       '<div class="slot' + (i === G.state.sel ? ' sel' : '') + '" data-hslot="' + i + '"' +
@@ -3376,6 +3399,7 @@ body.show-cursor #btn-menu{pointer-events:auto}
   const chestEl = $('#chest'), bagEl = $('#bag'), timeEl = $('#time-panel');
 
   function paintChest() {
+    hideTip();
     const c = G.state.chest;
     $('#chest-grid').innerHTML = c.items.map((it, i) => slotHtml(it, i, 'c')).join('');
     $('#chest-hot').innerHTML = G.inv().hotbar.map((it, i) => slotHtml(it, i, 'h')).join('');
@@ -3497,6 +3521,7 @@ body.show-cursor #btn-menu{pointer-events:auto}
   }
 
   function paintBag() {
+    hideTip();
     const inv = G.inv();
     $('#bag-craft').innerHTML = G.state.craft2.map((g, i) =>
       '<div class="slot" data-cell="' + i + '"' + (g ? ' data-item="' + g.id + '"' : '') + '>' +
@@ -3571,6 +3596,7 @@ body.show-cursor #btn-menu{pointer-events:auto}
   }
 
   function paintCraft() {
+    hideTip();
     const grid = G.state.craft3;
     $('#craft-grid').innerHTML = grid.map((g, i) =>
       '<div class="slot" data-cell="' + i + '"' + (g ? ' data-item="' + g.id + '"' : '') + '>' +
@@ -3611,6 +3637,7 @@ body.show-cursor #btn-menu{pointer-events:auto}
 
   /* 物品变化 → 所有打开的面板实时同步 */
   G.onInvChange = function () {
+    hideTip();
     paintHotbar();
     if (!bagEl.hidden) paintBag();
     if (!craftEl.hidden) paintCraft();
@@ -3644,6 +3671,7 @@ body.show-cursor #btn-menu{pointer-events:auto}
   const shopEl = $('#shop');
 
   function paintShop() {
+    hideTip();
     $('#shop-coins').textContent = G.state.coins;
     $('#shop-buy').innerHTML = D.SHOP.buy.map(b => {
       const def = D.ITEMS[b.id];
