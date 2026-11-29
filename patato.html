@@ -1,0 +1,3745 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1b2430">
+<title>点击穿越异世界</title>
+<style>
+﻿:root{
+  --ink:#eae2d0; --dim:#a9b0bd; --panel:#161f2b; --panel2:#1f2a38;
+  --line:#31435a; --cream:#f3d9a4; --gold:#f2c14e;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1118}
+body{color:var(--ink);font-family:system-ui,-apple-system,"Microsoft YaHei","PingFang SC",sans-serif}
+
+#game{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:default}
+body.show-cursor #game{cursor:default}
+
+/* ---------- 首屏 ---------- */
+#splash{
+  position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;gap:18px;
+  background:radial-gradient(circle at 50% 35%, #2b3d52 0%, #0b1118 70%);
+  text-align:center;padding:24px;
+}
+#splash[hidden]{display:none}
+#splash h1{
+  margin:0;font-size:clamp(26px,5vw,44px);letter-spacing:.08em;color:var(--cream);
+  text-shadow:0 6px 28px rgba(0,0,0,.6);
+}
+#btn-enter{
+  font:inherit;font-size:clamp(17px,2.4vw,22px);font-weight:700;color:#22303f;
+  background:linear-gradient(180deg,#ffe4ad,#f2c14e);
+  border:0;border-radius:999px;padding:16px 46px;cursor:pointer;min-height:56px;
+  box-shadow:0 10px 30px rgba(242,193,78,.3);
+}
+#btn-enter:hover{filter:brightness(1.05)}
+#btn-enter:active{transform:translateY(2px)}
+#splash .tip{margin:0;color:var(--dim);font-size:13px}
+
+/* ---------- HUD ---------- */
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none;font-size:14px}
+#hud[hidden]{display:none}
+#hud .tl{position:absolute;left:calc(14px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:4px}
+#hud .house,#hud .coins{
+  background:rgba(16,24,34,.82);border:1px solid var(--line);border-radius:10px;
+  padding:5px 11px;width:fit-content;backdrop-filter:blur(3px);
+}
+#hud .coins{color:var(--gold)}
+#hud .clock{
+  font:inherit;font-size:12px;color:var(--dim);background:rgba(16,24,34,.82);
+  border:1px solid var(--line);border-radius:8px;padding:3px 8px;width:fit-content;
+  cursor:pointer;pointer-events:auto;margin-left:2px;
+}
+#hud .clock:hover{color:var(--cream);border-color:var(--gold)}
+
+#hud .tr{
+  position:absolute;right:calc(14px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));
+  display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none;
+}
+#btn-menu{
+  font:inherit;font-size:14px;color:var(--ink);background:rgba(16,24,34,.88);
+  border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:40px;
+  pointer-events:none;opacity:.45;transition:opacity .15s;
+}
+body.show-cursor #btn-menu{pointer-events:auto;opacity:1;cursor:pointer}
+body.show-cursor #btn-menu:hover{border-color:var(--gold)}
+
+#btn-build{
+  font:inherit;font-size:14px;color:var(--ink);background:rgba(16,24,34,.88);
+  border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:40px;
+  pointer-events:none;opacity:.45;transition:opacity .15s;
+}
+body.show-cursor #btn-build{pointer-events:auto;opacity:1;cursor:pointer}
+body.show-cursor #btn-build:hover{border-color:var(--gold)}
+
+/* 建造 / 工作台 */
+#build,#craft,#shop{position:fixed;inset:0;z-index:38;display:grid;place-items:center;background:rgba(6,10,16,.66);padding:16px}
+#build[hidden],#craft[hidden],#shop[hidden]{display:none}
+#build-close,#craft-close{font:inherit;font-size:13px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 12px;cursor:pointer;min-height:36px;white-space:nowrap;min-width:58px}
+.craft-wrap{display:flex;align-items:center;justify-content:center;gap:14px;padding:6px 16px 2px}
+.craft-wrap .slot-grid{flex:0 0 auto}
+.slot-grid.craft{grid-template-columns:repeat(3,46px)}
+.slot-grid.craft2{grid-template-columns:repeat(2,46px)}
+.slot-grid.one{grid-template-columns:46px}
+.craft-wrap .slot{width:46px;height:46px}
+.craft-arrow{font-size:22px;color:var(--dim)}
+#craft-do,#bag-craft-do{margin-top:4px}
+
+/* 图纸 */
+.recipes{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;padding:0 16px 6px}
+.recipe{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.recipe.unknown{opacity:.45}
+.recipe .rp{display:grid;gap:2px}
+.recipe .rp i{width:18px;height:18px;display:grid;place-items:center;font-size:13px;border-radius:4px;background:rgba(255,255,255,.05)}
+.recipe .rn{font-size:12px;color:var(--cream);font-weight:700}
+.recipe .rk{font-size:11px;color:var(--dim)}
+.recipe.clickable{cursor:pointer}
+.recipe.clickable:hover{border-color:var(--gold)}
+
+#tasks{width:186px;background:rgba(16,24,34,.82);border:1px solid var(--line);border-radius:10px;overflow:hidden;backdrop-filter:blur(3px)}
+#tasks-toggle{
+  font:inherit;font-size:13px;color:var(--ink);background:transparent;border:0;
+  width:100%;text-align:left;padding:7px 10px;cursor:pointer;pointer-events:auto;
+}
+#tasks-toggle b{color:var(--gold);font-weight:700}
+#task-list{margin:0;padding:0 10px 8px 26px;font-size:12px;line-height:1.9;color:#cfd6e2;max-height:190px;overflow:auto}
+#task-list li.done{color:#7f8b99;text-decoration:line-through}
+#task-list li.cur{color:var(--gold)}
+
+#hud .bl{
+  position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));
+  display:flex;align-items:center;gap:8px;
+}
+#portrait{
+  width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:26px;
+  background:radial-gradient(circle at 35% 30%, #3a4f68, #1a2532);
+  border:2px solid rgba(243,217,164,.6);box-shadow:0 6px 18px rgba(0,0,0,.4);
+}
+#portrait-name{font-size:12px;color:var(--cream);background:rgba(16,24,34,.8);padding:3px 8px;border-radius:8px;border:1px solid var(--line)}
+
+#hotbar{
+  position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  display:flex;gap:6px;background:rgba(16,24,34,.8);border:1px solid var(--line);
+  border-radius:12px;padding:6px;backdrop-filter:blur(3px);pointer-events:auto;
+}
+.slot{
+  width:46px;height:46px;border-radius:8px;background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.12);position:relative;display:grid;place-items:center;font-size:22px;
+}
+.slot .n{position:absolute;left:3px;top:1px;font-size:10px;color:#8f9bab}
+.slot .ico{font-size:24px;line-height:1}
+.slot .ico-img{width:26px;height:26px;image-rendering:pixelated;display:block}
+.slot .cnt{position:absolute;right:4px;bottom:2px;font-size:11px;color:var(--cream);text-shadow:0 1px 2px #000}
+.slot.sel{border-color:var(--gold);background:rgba(242,193,78,.16)}
+.slot.picked{outline:2px dashed var(--gold);outline-offset:1px;background:rgba(242,193,78,.12)}
+
+#hint{
+  position:absolute;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  background:rgba(16,24,34,.9);border:1px solid var(--gold);color:var(--cream);
+  border-radius:999px;padding:7px 16px;font-size:13px;white-space:nowrap;
+}
+#hint[hidden]{display:none}
+#fps{position:absolute;right:14px;bottom:14px;font-size:12px;color:#8f9bab}
+
+#toast{
+  position:fixed;left:50%;top:96px;transform:translateX(-50%);z-index:30;
+  display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;
+}
+#toast span{
+  background:rgba(16,24,34,.94);border:1px solid var(--line);border-radius:999px;
+  padding:7px 15px;font-size:13px;animation:pop .22s ease;
+}
+
+#tip{
+  position:fixed;z-index:60;pointer-events:none;
+  background:rgba(12,18,26,.96);border:1px solid var(--line);border-radius:8px;
+  padding:4px 9px;font-size:12px;color:var(--cream);white-space:nowrap;
+  box-shadow:0 6px 18px rgba(0,0,0,.4);
+}
+#tip[hidden]{display:none}
+@keyframes pop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+
+/* ---------- 菜单 ---------- */
+#menu{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(6,10,16,.72);padding:16px}
+#menu[hidden]{display:none}
+.menu-box{
+  width:min(760px,94vw);max-height:86vh;overflow:auto;background:var(--panel);
+  border:1px solid var(--line);border-radius:18px;box-shadow:0 26px 70px rgba(0,0,0,.6);
+}
+.menu-box header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
+.menu-box h2{margin:0;font-size:17px}
+#menu-close{font:inherit;font-size:13px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 12px;cursor:pointer;min-height:38px}
+.menu-tabs{display:flex;gap:6px;padding:12px 16px 0;flex-wrap:wrap}
+.menu-tabs button{
+  font:inherit;font-size:13px;color:var(--dim);background:transparent;border:1px solid var(--line);
+  border-radius:9px;padding:8px 11px;cursor:pointer;min-height:38px;
+}
+.menu-tabs button.on{color:#22303f;background:var(--cream);border-color:var(--cream);font-weight:700}
+.tab{display:none;padding:14px 16px 18px;flex-direction:column;gap:10px}
+.tab.on{display:flex}
+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.set input[type=range]{width:150px}
+.note{color:var(--dim);font-size:13px;line-height:1.7;margin:0}
+.codex-row{display:flex;flex-wrap:wrap;gap:8px}
+.codex-row span{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 11px;font-size:13px}
+.codex-row b{color:var(--gold)}
+.keys{margin:0;padding-left:18px;line-height:2;font-size:14px}
+.keys b{color:var(--cream)}
+#btn-quit{font:inherit;font-size:14px;color:#ffd6cf;background:#3a201d;border:1px solid #7a3a34;border-radius:10px;padding:10px 14px;cursor:pointer;width:fit-content;min-height:42px}
+
+/* ---------- 宝箱 / 背包 ---------- */
+#chest,#bag{position:fixed;inset:0;z-index:38;display:grid;place-items:center;background:rgba(6,10,16,.66);padding:16px}
+#chest[hidden],#bag[hidden]{display:none}
+.chest-box,.bag-box{
+  width:min(680px,94vw);max-height:86vh;overflow:auto;background:var(--panel);
+  border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.6);padding-bottom:14px;
+}
+.chest-box header,.bag-box header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
+.chest-box h2,.bag-box h2{margin:0;font-size:17px}
+#chest-close,#bag-close,#time-close{font:inherit;font-size:13px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 12px;cursor:pointer;min-height:36px;white-space:nowrap;min-width:58px}
+.chest-box .wide,#chest-all{
+  display:block;margin:8px 16px 0;width:calc(100% - 32px);
+  font:inherit;font-size:15px;font-weight:700;color:#22303f;background:var(--cream);
+  border:0;border-radius:10px;padding:12px 16px;cursor:pointer;min-height:46px;
+}
+.chest-box .note,.bag-box .note{margin:10px 16px 6px;color:var(--dim);font-size:13px;line-height:1.6}
+#chest-list{display:flex;flex-direction:column;gap:8px;padding:8px 16px}
+.chest-row{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.chest-row .ico{font-size:24px}
+.chest-row .nm{font-weight:700;color:var(--cream)}
+.chest-row .ds{font-size:12px;color:var(--dim)}
+.chest-row button{margin-left:auto;font:inherit;font-size:13px;color:#22303f;background:var(--cream);border:0;border-radius:9px;padding:8px 14px;cursor:pointer;min-height:38px}
+#chest-all{margin:6px 16px 0;font:inherit;font-size:14px;font-weight:700;color:#22303f;background:var(--cream);border:0;border-radius:10px;padding:11px 16px;cursor:pointer;min-height:44px}
+.bag-label{padding:10px 16px 4px;font-size:12px;color:var(--dim)}
+.slot-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;padding:0 16px}
+.slot-grid.hot{grid-template-columns:repeat(8,1fr)}
+.slot-grid.chest{grid-template-columns:repeat(4,1fr);max-width:300px}
+.bag-box .slot{width:auto;height:44px;font-size:20px;cursor:pointer}
+.bag-box .slot .cnt{position:absolute;right:3px;bottom:1px;font-size:11px;color:var(--cream)}
+.bag-box .slot:hover{border-color:var(--gold)}
+
+/* 调时间 */
+#time-panel{position:fixed;inset:0;z-index:38;display:grid;place-items:center;background:rgba(6,10,16,.66);padding:16px}
+#time-panel[hidden]{display:none}
+.time-row{display:flex;align-items:center;gap:14px;padding:4px 16px 10px}
+.time-row input[type=range]{flex:1}
+#time-label{font-size:20px;font-weight:700;color:var(--cream);min-width:70px;text-align:center}
+
+/* 通用卡片网格（商店等） */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:0 16px 8px}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:4px;font-size:13px;align-items:flex-start}
+.card.locked{opacity:.5}
+.card .big{font-size:24px;line-height:1}
+.card .name{font-weight:700;color:var(--cream);font-size:13px}
+.card .meta{color:var(--dim);font-size:12px}
+.card .tag{color:var(--gold);font-size:11px}
+.card button{font:inherit;font-size:13px;color:#22303f;background:var(--cream);border:0;border-radius:8px;padding:6px 14px;min-height:34px;cursor:pointer;margin-top:4px}
+.card button:disabled{background:#3b4757;color:var(--dim);cursor:not-allowed}
+.card .ico-img{width:26px;height:26px}
+/* 存档面板 */
+.row{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px}
+.row button{font:inherit;font-size:13px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 12px;min-height:38px;cursor:pointer}
+.row button:hover{border-color:var(--gold)}
+.row button.danger{color:#ffd6cf;background:#3a201d;border-color:#7a3a34}
+#save-text{width:calc(100% - 32px);margin:10px 16px 4px;min-height:90px;resize:vertical;font:12px/1.5 ui-monospace,Consolas,monospace;color:var(--ink);background:#131a24;border:1px solid var(--line);border-radius:10px;padding:10px}
+/* ---------- 首屏两个模式按钮 ---------- */
+.start-row{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.start-btn{
+  font:inherit;font-size:clamp(16px,2.2vw,20px);font-weight:700;color:#22303f;
+  border:0;border-radius:999px;padding:16px 34px;min-height:56px;cursor:pointer;
+  background:linear-gradient(180deg,#ffe4ad,#f2c14e);box-shadow:0 10px 30px rgba(242,193,78,.3);
+}
+.start-btn.pc{background:linear-gradient(180deg,#d9f2ff,#8fd0f5);box-shadow:0 10px 30px rgba(143,208,245,.25)}
+.start-btn:active{transform:translateY(2px)}
+
+/* ---------- 移动端按钮 ---------- */
+#touch{
+  position:fixed;z-index:12;display:none;flex-direction:column;gap:10px;align-items:flex-end;
+  right:calc(10px + env(safe-area-inset-right));bottom:calc(96px + env(safe-area-inset-bottom));
+}
+#touch[hidden]{display:none !important}
+body.mode-mobile #touch{display:flex}
+.trow{display:flex;gap:10px}
+.tbtn{
+  width:62px;height:62px;border-radius:50%;border:1px solid rgba(255,255,255,.22);
+  background:rgba(20,30,42,.82);color:var(--cream);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:1px;font:inherit;cursor:pointer;
+  backdrop-filter:blur(4px);box-shadow:0 6px 18px rgba(0,0,0,.35);
+}
+.tbtn b{font-size:17px;line-height:1}
+.tbtn small{font-size:10px;color:var(--dim)}
+.tbtn:active{background:rgba(242,193,78,.28);border-color:var(--gold)}
+
+body.mode-mobile #hotbar .slot{width:52px;height:52px}
+body.mode-mobile #portrait{cursor:pointer;border-color:var(--gold)}
+body.mode-mobile #hint{display:none !important}
+body.mode-mobile #task-list{max-height:170px}
+/* 设置：分段按钮 */
+.seg{display:inline-flex;gap:6px}
+.seg button{font:inherit;font-size:13px;color:var(--cream);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 12px;min-height:34px;cursor:pointer}
+.seg button:hover{border-color:var(--gold)}
+/* 指引列表折叠（移动端默认收起，点「指引」展开） */
+#tasks.collapsed #task-list{display:none}
+body.mode-mobile #tasks{width:auto;max-width:210px}
+body.mode-mobile #task-list{font-size:11px;line-height:1.7;max-height:150px}
+/* 图鉴/指引滚动与排布修正 */
+#tab-codex{overflow:auto;max-height:calc(100vh - 220px)}
+#task-list{max-height:320px}
+#codex-pets .note,#codex-mut .note{grid-column:1/-1;margin:2px 0 0}
+#codex-pets{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+#codex-pets .card{padding:8px 10px;gap:2px}
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<!-- 首屏 -->
+<section id="splash">
+  <h1>点击穿越异世界</h1>
+  <div class="start-row">
+    <button id="btn-enter-mobile" class="start-btn mobile" type="button">📱 移动端</button>
+    <button id="btn-enter-pc" class="start-btn pc" type="button">🖥️ PC 端</button>
+  </div>
+  <p class="tip">两个按钮只切换操作方式，存档互通。同一台设备直接接着玩；换设备用「菜单 → 存档 → 导出/导入」搬运。</p>
+</section>
+
+<!-- HUD -->
+<div id="hud" hidden>
+  <div class="tl">
+    <div class="house">🏠 小屋 <b id="hud-house">Lv.1</b></div>
+    <div class="coins">🪙 <b id="hud-coins">0</b></div>
+    <button class="clock" id="hud-clock" type="button" title="点一下调时间">06:00</button>
+  </div>
+
+  <div class="tr">
+    <button id="btn-menu" type="button">☰ 菜单</button>
+    <div id="tasks">
+      <button id="tasks-toggle" type="button">指引 <b id="task-count">0/18</b></button>
+      <ol id="task-list"></ol>
+    </div>
+  </div>
+
+  <div class="bl">
+    <div id="portrait"><span id="portrait-face">🥔</span></div>
+    <div id="portrait-name">盐焗土豆</div>
+  </div>
+
+  <div class="bc" id="hotbar"></div>
+  <div id="hint" hidden>按 <b>F</b> 操作</div>
+  <div id="fps" hidden>60 fps</div>
+</div>
+
+<!-- 移动端按钮（只有移动端模式显示） -->
+<div id="touch" hidden>
+  <div class="trow">
+    <button id="t-f" class="tbtn" type="button"><b>F</b><small>交互</small></button>
+    <button id="t-e" class="tbtn" type="button"><b>E</b><small>放置</small></button>
+  </div>
+  <div class="trow">
+    <button id="t-g" class="tbtn" type="button"><b>G</b><small>扔</small></button>
+    <button id="t-b" class="tbtn" type="button"><b>B</b><small>背包</small></button>
+    <button id="t-tab" class="tbtn" type="button"><b>⇄</b><small>换人</small></button>
+    <button id="t-menu" class="tbtn" type="button"><b>☰</b><small>菜单</small></button>
+  </div>
+</div>
+
+<!-- 箱子 -->
+<section id="chest" hidden>
+  <div class="chest-box">
+    <header>
+      <h2>📦 箱子</h2>
+      <button id="chest-close" type="button">关闭</button>
+    </header>
+    <p class="note">4×4，共 16 格。拿空的箱子可以按 <b>E</b> 收起来带走（里面有东西时拿不动）。</p>
+    <div class="bag-label">箱子</div>
+    <div class="slot-grid chest" id="chest-grid"></div>
+    <div class="bag-label">我的快捷栏（点一下，把这格放进箱子）</div>
+    <div class="slot-grid" id="chest-hot"></div>
+    <button id="chest-all" type="button" class="wide">全部拿走</button>
+  </div>
+</section>
+
+<!-- 调时间 -->
+<section id="time-panel" hidden>
+  <div class="chest-box">
+    <header>
+      <h2>🕒 调整时间</h2>
+      <button id="time-close" type="button">关闭</button>
+    </header>
+    <p class="note">拖动滑块把时间拨到你想要的时候，天色会跟着慢慢变：上午最亮，午后转暖黄，入夜蓝紫，深夜最暗。</p>
+    <div class="time-row">
+      <input type="range" id="time-range" min="0" max="23" step="1">
+      <div id="time-label">06:00</div>
+    </div>
+    <button id="time-apply" type="button" class="wide">跳到这个时间</button>
+  </div>
+</section>
+
+<!-- 背包 -->
+<section id="bag" hidden>
+  <div class="bag-box">
+    <header>
+      <h2>背包</h2>
+      <button id="bag-close" type="button">关闭</button>
+    </header>
+    <p class="note">点快捷栏里的东西 → 收进背包；点背包里的东西 → 放回快捷栏。</p>
+    <div class="bag-label">随身合成（2×2）</div>
+    <div class="craft-wrap">
+      <div class="slot-grid craft2" id="bag-craft"></div>
+      <div class="craft-arrow">➜</div>
+      <div class="slot-grid one" id="bag-result"></div>
+    </div>
+    <button id="bag-craft-do" type="button" class="wide">制作（2×2）</button>
+    <div class="bag-label">快捷栏（1–8）</div>
+    <div class="slot-grid hot" id="bag-hot"></div>
+    <div class="bag-label">背包（64 格）</div>
+    <div class="slot-grid" id="bag-grid"></div>
+  </div>
+</section>
+
+<!-- 菜单 -->
+<section id="menu" hidden>
+  <div class="menu-box">
+    <header>
+      <h2>菜单</h2>
+      <button id="menu-close" type="button">返回游戏</button>
+    </header>
+    <nav class="menu-tabs">
+      <button class="on" data-tab="settings" type="button">设置</button>
+      <button data-tab="save" type="button">存档</button>
+      <button data-tab="codex" type="button">图鉴</button>
+      <button data-tab="controls" type="button">操作说明</button>
+      <button data-tab="quit" type="button">退出到首屏</button>
+    </nav>
+
+    <div class="tab on" id="tab-settings">
+      <label class="set"><span>音量</span>
+        <input type="range" id="set-volume" min="0" max="1" step="0.05"></label>
+      <label class="set"><span>画面缩放</span>
+        <input type="range" id="set-zoom" min="0.8" max="1.4" step="0.05"></label>
+      <label class="set"><span>脚下格子高亮</span>
+        <input type="checkbox" id="set-grid"></label>
+      <label class="set"><span>自动保存</span>
+        <input type="checkbox" id="set-autosave"></label>
+      <label class="set"><span>显示帧率</span>
+        <input type="checkbox" id="set-fps"></label>
+      <label class="set"><span>操作方式（只影响操作，存档互通）</span>
+        <span class="seg">
+          <button id="set-mode-pc" type="button">PC</button>
+          <button id="set-mode-mobile" type="button">移动端</button>
+        </span></label>
+    </div>
+
+    <div class="tab" id="tab-save">
+      <p class="note">每 10 秒自动保存一次，切走页面时也会存。换设备可以用导出/导入。</p>
+      <div class="row">
+        <button id="btn-save-now" type="button">立即保存</button>
+        <button id="btn-export" type="button">导出存档</button>
+        <button id="btn-import" type="button">导入存档</button>
+        <button id="btn-reset" type="button" class="danger">清空重来</button>
+      </div>
+      <textarea id="save-text" spellcheck="false" placeholder="导出的存档串会出现在这里；把别处的存档串粘进来再点导入。"></textarea>
+    </div>
+
+    <div class="tab" id="tab-codex">
+      <p class="note">图鉴</p>
+      <div class="bag-label">芝士一族</div>
+      <div class="grid" id="codex-pets"></div>
+      <div class="bag-label">变异品种</div>
+      <div class="grid" id="codex-mut"></div>
+    </div>
+
+    <div class="tab" id="tab-controls">
+      <ul class="keys">
+        <li><b>点地图</b> 走过去（自动寻路）</li>
+        <li><b>WASD / 方向键</b> 站定时原地转向（不会走动）</li>
+        <li><b>F</b> 交互：开箱子 / 砍树 / 挖矿（对着面朝那格）</li>
+        <li><b>E</b> 拾取 / 放置（空箱子能收走，也能放下来）</li>
+        <li><b>G</b> 把手上的东西扔出去（落到地上，走近自动捡；也能扔给旁边的另一个角色）</li>
+        <li><b>Tab</b> 切换操控的角色</li>
+        <li><b>1–8</b> 切换物品栏</li>
+        <li><b>B</b> 打开背包 ｜ <b>C</b> 提示工作台做法</li>
+        <li><b>G</b> 把手上东西扔出去（落地成掉落物，走近自动捡；可扔给旁边的另一个角色）</li>
+        <li><b>Esc</b> 直接打开 / 关闭菜单</li>
+        <li><b>·~</b> 单独显示/隐藏鼠标</li>
+        <li><b>手机</b> 点地图走路；右下角 F/E/G/B/⇄/菜单 按钮；点左下头像换人；快捷栏直接点</li>
+      </ul>
+    </div>
+
+    <div class="tab" id="tab-quit">
+      <p class="note">回到首屏（不会删档）。</p>
+      <button id="btn-quit" class="danger" type="button">回到首屏</button>
+    </div>
+  </div>
+</section>
+
+<!-- 商人 -->
+<section id="shop" hidden>
+  <div class="chest-box">
+    <header>
+      <h2>🧑‍🌾 商人</h2>
+      <button id="shop-close" type="button">关闭</button>
+    </header>
+    <p class="note">金币：<b id="shop-coins">0</b>　（卖出：左键点“卖”；买入：点“买”）</p>
+    <div class="bag-label">他要卖的</div>
+    <div class="grid" id="shop-buy"></div>
+    <div class="bag-label">他愿意收的</div>
+    <div class="grid" id="shop-sell"></div>
+  </div>
+</section>
+
+<div id="toast"></div>
+<div id="tip" hidden></div>
+
+<!-- 工作台合成 -->
+<section id="craft" hidden>
+  <div class="chest-box">
+    <header>
+      <h2>🛠️ 工作台</h2>
+      <button id="craft-close" type="button">关闭</button>
+    </header>
+    <p class="note">把材料放进 3×3 格子（点下面的快捷栏放进格子，点格子拿回来）。</p>
+    <div class="craft-wrap">
+      <div class="slot-grid craft" id="craft-grid"></div>
+      <div class="craft-arrow">➜</div>
+      <div class="slot-grid one" id="craft-result"></div>
+    </div>
+    <div class="bag-label">你的快捷栏</div>
+    <div class="slot-grid" id="craft-hot"></div>
+    <button id="craft-do" type="button" class="wide">制作</button>
+    <div class="bag-label">已知图纸</div>
+    <div class="recipes" id="craft-recipes"></div>
+  </div>
+</section>
+
+<script>
+/* js/data.js */
+﻿/* potato_and_otherworld — 静态配置 */
+(function () {
+  'use strict';
+
+  window.DATA = {
+    TILE: 32,
+    WORLD: { cols: 96, rows: 72 },
+
+    T: { GRASS: 0, WEED: 1, TREE: 2, ROCK: 3, WATER: 4, HOUSE: 5, TILLED: 6, WORKBENCH: 7 },
+
+    FISH: [
+      { id: 'fish_crucian', zone: 0.28, speed: 0.62, bait: null },
+      { id: 'fish_carp',    zone: 0.20, speed: 0.92, bait: 'bait_worm' },
+      { id: 'fish_koi',     zone: 0.13, speed: 1.25, bait: 'bait_bread' }
+    ],
+    FISHING: { castMin: 2.0, castMax: 4.4, biteWindow: 1.15, rounds: 3, need: 2, baitKeep: 0.2 },
+
+    /* 芝士一族：13 只 */
+    PETS: [
+      { id: 'cat',      name: '芝士小猫',   emoji: '🐱', tier: 1, cond: 'always',   condText: '随时可能出现', food: 'potato' },
+      { id: 'dog',      name: '芝士小狗',   emoji: '🐶', tier: 1, cond: 'always',   condText: '随时可能出现', food: 'potato' },
+      { id: 'bigcat',   name: '芝士大猫',   emoji: '🐈', tier: 1, cond: 'learn3',   condText: '学会 3 张图纸', food: 'potato' },
+      { id: 'bigdog',   name: '芝士大狗',   emoji: '🐕', tier: 1, cond: 'learn3',   condText: '学会 3 张图纸', food: 'potato' },
+      { id: 'longhair', name: '芝士长毛猫', emoji: '🐈‍⬛', tier: 1, cond: 'workbench', condText: '造出工作台', food: 'potato' },
+      { id: 'leopard',  name: '芝士雪豹',   emoji: '🐆', tier: 2, cond: 'chest',    condText: '放下箱子', food: 'fish_carp' },
+      { id: 'bat',      name: '芝士蝙蝠',   emoji: '🦇', tier: 2, cond: 'night',    condText: '夜里（20:00–02:00）', food: 'fish_crucian' },
+      { id: 'parrot',   name: '芝士鹦鹉',   emoji: '🦜', tier: 2, cond: 'fish',     condText: '钓到过鱼', food: 'fish_carp' },
+      { id: 'dove',     name: '芝士咕咕咕', emoji: '🕊️', tier: 2, cond: 'harvest',  condText: '收获过土豆', food: 'fish_crucian' },
+      { id: 'sparrow',  name: '芝士麻雀',   emoji: '🐦', tier: 2, cond: 'coins50',  condText: '身上有 50 金币', food: 'fish_carp' },
+      { id: 'kingcat',  name: '芝士大王猫', emoji: '👑', tier: 3, cond: 'tame3',    condText: '已驯服 3 只', food: 'fish_koi' },
+      { id: 'phoenix',  name: '芝士凤凰',   emoji: '🦚', tier: 3, cond: 'tame6',    condText: '已驯服 6 只', food: 'fish_koi' },
+      { id: 'dragon',   name: '芝士神龙',   emoji: '🐉', tier: 3, cond: 'tame9',    condText: '已驯服 9 只', food: 'fish_koi' }
+    ],
+    PET: { spawnMin: 26, spawnMax: 46, staySec: 34, maxOnMap: 2, tamePotato: 1 },
+
+    /* 商店价格 */
+    SHOP: {
+      buy: [
+        { id: 'seed', n: 1, price: 3 },
+        { id: 'bait_worm', n: 1, price: 5 },
+        { id: 'bait_bread', n: 1, price: 10 },
+        { id: 'bait_glow', n: 1, price: 18 },
+        { id: 'string', n: 1, price: 10 },
+        { id: 'rod', n: 1, price: 15 },
+        { id: 'pickaxe', n: 1, price: 10, dur: true },
+        { id: 'axe', n: 1, price: 10, dur: true },
+        { id: 'hoe', n: 1, price: 10, dur: true }
+      ],
+      sell: [
+        { id: 'wood', n: 1, price: 2 },
+        { id: 'stone', n: 1, price: 2 },
+        { id: 'fiber', n: 1, price: 3 },
+        { id: 'grass', n: 1, price: 1 },
+        { id: 'potato', n: 1, price: 5 },
+        { id: 'fish_crucian', n: 1, price: 6 },
+        { id: 'fish_carp', n: 1, price: 15 },
+        { id: 'fish_koi', n: 1, price: 40 }
+      ]
+    },
+
+    GROW_SEC: 20,           // 土豆成熟时间
+    WATER_MULT: 2.2,        // 浇过水之后长得快多少倍
+    MUTATE: 0.12,           // 收获时变异概率
+    MUTATIONS: [
+      { id: 'landmine', name: '土豆地雷', emoji: '💣', desc: '变异土豆，单独占一格，不和普通土豆堆叠。' }
+    ],
+
+    HOUSE: { c: 46, r: 34, w: 3, h: 3 },
+    MERCHANT: { c: 80, r: 12 },
+    CHEST: { c: 47, r: 37 },
+    CHEST_CAP: 16,          // 4×4
+    START: { c: 48, r: 39, buddy: { c: 50, r: 39 } },
+
+    /* 物品定义：emoji 先当图标 */
+    ITEMS: {
+      pickaxe: { name: '木镐', emoji: '⛏️', desc: '挖石头', tool: true },
+      axe:     { name: '木斧', emoji: '🪓', desc: '砍树与灌木', tool: true },
+      hoe:     { name: '木锄', emoji: '🌾', desc: '开垦土地', tool: true },
+      seed:    { name: '土豆种子', emoji: '🌱', desc: '种在耕好的地里' },
+      potato:  { name: '土豆', emoji: '🥔', desc: '收获物，可以卖钱' },
+      potato_landmine: { name: '土豆地雷', emoji: '💣', desc: '变异土豆，单独一格；别和普通土豆堆一起' },
+      wood:    { name: '木材', emoji: '🪵', desc: '合成用' },
+      stone:   { name: '石头', emoji: '🪨', desc: '合成用' },
+      fiber:   { name: '植物纤维', emoji: '🧵', desc: '做线、做鱼竿' },
+      grass:   { name: '杂草', emoji: '🌿', desc: '除掉的杂草，商人收' },
+      chest:   { name: '箱子', emoji: '📦', desc: '放在地上能装 4×4 的东西' },
+      bucket:  { name: '木桶', emoji: '🪣', desc: '水边按 F 装水，对着种下的地按 F 浇水' },
+      workbench: { name: '工作台', emoji: '🛠️', desc: '按 E 放在地上，对着它按 F 打开 3×3' },
+      bp_bucket:  { name: '图纸·木桶',   emoji: '📜', desc: '解锁木桶的合成' },
+      bp_chest:   { name: '图纸·箱子',   emoji: '📜', desc: '解锁箱子的合成' },
+      bp_pickaxe: { name: '图纸·木镐',   emoji: '📜', desc: '解锁木镐的合成' },
+      bp_axe:     { name: '图纸·木斧',   emoji: '📜', desc: '解锁木斧的合成' },
+      bp_hoe:     { name: '图纸·木锄',   emoji: '📜', desc: '解锁木锄的合成' },
+      bp_stick:   { name: '图纸·木棍',   emoji: '📜', desc: '解锁木棍的合成' },
+      bp_string:  { name: '图纸·线',     emoji: '📜', desc: '解锁线的合成' },
+      stick:      { name: '木棍',        emoji: '🥢', desc: '做鱼竿用' },
+      string:     { name: '线',          emoji: '🧶', desc: '用植物纤维搓的' },
+      rod:        { name: '鱼竿',        emoji: '🎣', desc: '水边按 F 钓鱼' },
+      bait_worm:  { name: '蚯蚓饵',      emoji: '🪱', desc: '能钓到鲤鱼' },
+      bait_bread: { name: '面包虫饵',    emoji: '🐛', desc: '能钓到锦鲤' },
+      bait_glow:  { name: '发光虫饵',    emoji: '🪰', desc: '钓锦鲤更稳（判定更宽）' },
+      fish_crucian:{ name: '小鲫鱼',     emoji: '🐟', desc: '不值钱但好钓' },
+      fish_carp:  { name: '鲤鱼',        emoji: '🐠', desc: '要蚯蚓饵' },
+      fish_koi:   { name: '锦鲤',        emoji: '🐡', desc: '要面包虫饵或发光虫饵' }
+    },
+    STACK: 99,
+    TOOL_DUR: 200,          // 工具耐久（次数）
+
+    /* 合成配方：pattern 是形状，从左上到右下；null 表示空格 */
+    RECIPES: [
+      { id: 'workbench', n: 1, size: 2, pattern: [['wood', 'wood'], ['wood', 'wood']], known: true },
+      { id: 'stick',     n: 2, size: 2, pattern: [['wood']] },
+      { id: 'string',    n: 1, size: 2, pattern: [['fiber'], ['fiber']] },
+      { id: 'rod',       n: 1, size: 3, pattern: [[null, null, 'stick'], [null, 'stick', null], ['string', null, null]] },
+      { id: 'chest',     n: 1, size: 3, pattern: [['wood', 'wood', 'wood'], ['wood', null, 'wood'], ['wood', 'wood', 'wood']] },
+      { id: 'bucket',    n: 1, size: 3, pattern: [['wood', null, 'wood'], [null, 'wood', null], [null, 'fiber', null]] },
+      { id: 'pickaxe',   n: 1, size: 3, pattern: [['wood', 'wood', 'wood'], [null, 'stone', null], [null, 'stone', null]], dur: true },
+      { id: 'axe',       n: 1, size: 3, pattern: [['wood', 'wood'], ['wood', 'stone'], [null, 'stone']], dur: true },
+      { id: 'hoe',       n: 1, size: 3, pattern: [['wood', 'wood'], [null, 'stone'], [null, 'stone']], dur: true }
+    ],
+
+    WATER_BODIES: [
+      { cx: 24, cy: 18, rx: 9.0, ry: 6.0 },
+      { cx: 74, cy: 50, rx: 8.0, ry: 5.0 }
+    ],
+
+    DAY_SECONDS: 720,          // 12 分钟一天
+
+    HEROES: [
+      { id: 'potato', name: '盐焗土豆', color: '#e08a5f', hair: '#6b3f2a', dress: '#f3d9a4' },
+      { id: 'other',  name: '异世界',   color: '#7fb2e5', hair: '#2f3f52', dress: '#9fd0b4' }
+    ],
+
+    TUTOR: [
+      { id: 'switched',  text: '换一次角色（PC 按 Tab / 手机点左下头像）' },
+      { id: 'moved',     text: '点一下地图，走过去（只会停在目标旁边）' },
+      { id: 'chestOpened', text: '面对小屋前的宝箱按 F，把工具和图纸拿走' },
+      { id: 'bagOpened', text: '按 B 打开背包（手机点「背包」）' },
+      { id: 'hotbarPicked', text: '按 1–8 选快捷栏（手机直接点格子）' },
+      { id: 'crafted',   text: '背包 2×2 放 4 个木材，点成品做出工作台' },
+      { id: 'placed',    text: '选中工作台，面对空地按 E 放下' },
+      { id: 'craft3Seen', text: '面对工作台按 F 打开 3×3，做一把木锄' },
+      { id: 'tilled',    text: '面对草地按 F 锄地' },
+      { id: 'planted',   text: '选中土豆种子按 F 播种' },
+      { id: 'watered',   text: '选木桶到水边按 F 打水，再对旱地按 F 浇水' },
+      { id: 'harvest',   text: '等土豆长大，按 F 收一次' },
+      { id: 'fish',      text: '做鱼竿（3×3），水边按 F 抛竿，咬钩时点一下' },
+      { id: 'shopOpened', text: '去地图另一头找商人按 F，买卖一次' },
+      { id: 'tamed',     text: '喂芝士一族它喜欢的食物（F）驯服一只' },
+      { id: 'threw',     text: '按 G 把手上的东西扔到地上' },
+      { id: 'learnedBp',  text: '把 📜 图纸拿在手上按 F 学会（手机先点格子再点 F）' },
+      { id: 'saved',     text: '菜单 → 存档 → 立即保存一次' }
+    ]
+  };
+})();
+
+</script>
+<script>
+/* js/world.js */
+﻿/* 地图生成 + 步行判定 + A* 寻路 */
+(function () {
+  'use strict';
+
+  const D = window.DATA, T = D.T;
+  const COLS = D.WORLD.cols, ROWS = D.WORLD.rows;
+  const W = (window.WORLD = window.WORLD || {});
+
+  const idx = (c, r) => r * COLS + c;
+  W.idx = idx;
+  W.COLS = COLS; W.ROWS = ROWS;
+
+  /* 稳定伪随机 */
+  function mulberry(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  W.mulberry = mulberry;
+
+  W.generate = function (seed) {
+    const rnd = mulberry(seed || 20261129);
+    const grid = new Array(COLS * ROWS).fill(T.GRASS);
+    const H = D.HOUSE;
+
+    // 水
+    D.WATER_BODIES.forEach(w => {
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const dx = (c + 0.5 - w.cx) / w.rx, dy = (r + 0.5 - w.cy) / w.ry;
+          if (dx * dx + dy * dy <= 1) grid[idx(c, r)] = T.WATER;
+        }
+      }
+    });
+
+    // 小屋清场
+    for (let r = H.r - 1; r < H.r + H.h + 1; r++) {
+      for (let c = H.c - 1; c < H.c + H.w + 1; c++) {
+        if (c >= 0 && r >= 0 && c < COLS && r < ROWS) grid[idx(c, r)] = T.GRASS;
+      }
+    }
+    for (let r = H.r; r < H.r + H.h; r++) {
+      for (let c = H.c; c < H.c + H.w; c++) grid[idx(c, r)] = T.HOUSE;
+    }
+
+    // 宝箱周围清空
+    const ch = D.CHEST;
+    for (let r = ch.r - 1; r <= ch.r + 1; r++) {
+      for (let c = ch.c - 1; c <= ch.c + 1; c++) {
+        if (c >= 0 && r >= 0 && c < COLS && r < ROWS && grid[idx(c, r)] !== T.HOUSE) grid[idx(c, r)] = T.GRASS;
+      }
+    }
+
+    // 树 / 石头 / 草丛：成片分布（片区），片区外只零星撒几棵
+    const nearHouse = (c, r) => Math.abs(c - (H.c + 1)) <= 3 && Math.abs(r - (H.r + 1)) <= 3;
+    const nearChest = (c, r) => Math.abs(c - D.CHEST.c) <= 2 && Math.abs(r - D.CHEST.r) <= 2;
+    const place = (type, c, r) => {
+      if (c <= 0 || r <= 0 || c >= COLS - 1 || r >= ROWS - 1) return;
+      if (grid[idx(c, r)] !== T.GRASS) return;
+      if (nearHouse(c, r) || nearChest(c, r)) return;
+      grid[idx(c, r)] = type;
+    };
+
+    const patch = (type, count, rMin, rMax, dens) => {
+      for (let i = 0; i < count; i++) {
+        const cx = 2 + Math.floor(rnd() * (COLS - 4));
+        const cy = 2 + Math.floor(rnd() * (ROWS - 4));
+        const rad = rMin + rnd() * (rMax - rMin);
+        for (let r = Math.floor(cy - rad); r <= Math.ceil(cy + rad); r++) {
+          for (let c = Math.floor(cx - rad); c <= Math.ceil(cx + rad); c++) {
+            const d = Math.hypot(c - cx, r - cy) / rad;
+            if (d > 1) continue;
+            if (rnd() < dens * (1 - d * 0.7)) place(type, c, r);
+          }
+        }
+      }
+    };
+
+    patch(T.TREE, 15, 3, 6.5, 0.9);    // 树林
+    patch(T.ROCK, 9, 2, 4.5, 0.95);    // 石堆
+    patch(T.WEED, 20, 2, 5, 0.85);     // 草丛片区
+
+    // 片区之外：零星分布
+    for (let r = 1; r < ROWS - 1; r++) {
+      for (let c = 1; c < COLS - 1; c++) {
+        if (grid[idx(c, r)] !== T.GRASS) continue;
+        const v = rnd();
+        if (v < 0.012) place(T.TREE, c, r);
+        else if (v < 0.019) place(T.ROCK, c, r);
+        else if (v < 0.065) place(T.WEED, c, r);
+      }
+    }
+
+    // 商人摊位周围留空
+    const M = D.MERCHANT;
+    for (let r = M.r - 2; r <= M.r + 2; r++) {
+      for (let c = M.c - 2; c <= M.c + 2; c++) {
+        if (c >= 0 && r >= 0 && c < COLS && r < ROWS && grid[idx(c, r)] !== T.HOUSE) grid[idx(c, r)] = T.GRASS;
+      }
+    }
+
+    // 出生点周围留空
+    const s = D.START;
+    for (let r = s.r - 2; r <= s.r + 2; r++) {
+      for (let c = s.c - 3; c <= s.c + 4; c++) {
+        if (c >= 0 && r >= 0 && c < COLS && r < ROWS && grid[idx(c, r)] !== T.HOUSE) grid[idx(c, r)] = T.GRASS;
+      }
+    }
+    return grid;
+  };
+
+  W.tileAt = function (grid, c, r) {
+    if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return -1;
+    return grid[idx(c, r)];
+  };
+
+  W.walkable = function (grid, c, r) {
+    const t = W.tileAt(grid, c, r);
+    return t === T.GRASS || t === T.WEED || t === T.TILLED;
+  };
+
+  /* A*：8 方向，斜走要求两侧正交都可走 */
+  W.findPath = function (grid, from, to, maxNodes) {
+    if (from.c === to.c && from.r === to.r) return [];
+    if (!W.walkable(grid, to.c, to.r)) return null;
+
+    const start = idx(from.c, from.r);
+    const goalC = to.c, goalR = to.r;
+    const open = [{ i: start, c: from.c, r: from.r, g: 0, f: 0, parent: -1 }];
+    const nodes = new Map();
+    nodes.set(start, open[0]);
+    const openSet = new Set([start]);
+    const closed = new Set();
+    const limit = maxNodes || 6000;
+    let expanded = 0;
+
+    const h = (c, r) => Math.hypot(c - goalC, r - goalR);
+
+    while (open.length) {
+      // 取 f 最小
+      let bi = 0;
+      for (let i = 1; i < open.length; i++) if (open[i].f < open[bi].f) bi = i;
+      const cur = open.splice(bi, 1)[0];
+      openSet.delete(cur.i);
+      if (cur.c === goalC && cur.r === goalR) {
+        const path = [];
+        let n = cur;
+        while (n && !(n.c === from.c && n.r === from.r)) {
+          path.push({ c: n.c, r: n.r });
+          n = n.parent >= 0 ? nodes.get(n.parent) : null;
+        }
+        return path.reverse();
+      }
+      closed.add(cur.i);
+      if (++expanded > limit) break;
+
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (!dc && !dr) continue;
+          const nc = cur.c + dc, nr = cur.r + dr;
+          if (!W.walkable(grid, nc, nr)) continue;
+          if (dc && dr && (!W.walkable(grid, cur.c + dc, cur.r) || !W.walkable(grid, cur.c, cur.r + dr))) continue;
+          const ni = idx(nc, nr);
+          if (closed.has(ni)) continue;
+          const cost = (dc && dr) ? 1.414 : 1;
+          const g = cur.g + cost;
+          const known = nodes.get(ni);
+          if (!known || g < known.g) {
+            const node = { i: ni, c: nc, r: nr, g: g, f: g + h(nc, nr), parent: cur.i };
+            nodes.set(ni, node);
+            if (!openSet.has(ni)) {
+              open.push(node);
+              openSet.add(ni);
+            } else {
+              const k = open.findIndex(o => o.i === ni);
+              if (k >= 0) open[k] = node;
+            }
+          }
+        }
+      }
+    }
+    return null;
+  };
+
+  /* 走到目标「旁边」：优先正上/下/左/右的格子（因为操作看的是面朝那一格） */
+  W.approachBeside = function (grid, from, target) {
+    let best = null, bestScore = Infinity;
+    for (let rad = 1; rad <= 14; rad++) {
+      for (let dr = -rad; dr <= rad; dr++) {
+        for (let dc = -rad; dc <= rad; dc++) {
+          if (Math.max(Math.abs(dc), Math.abs(dr)) !== rad) continue;
+          const c = target.c + dc, r = target.r + dr;
+          if (c === target.c && r === target.r) continue;   // 不站到目标格上
+          if (!W.walkable(grid, c, r)) continue;
+          const p = W.findPath(grid, from, { c: c, r: r });
+          if (!p) continue;
+          const orth = (Math.abs(dc) + Math.abs(dr) === 1) ? 0 : 1000;  // 斜着站不算"面对"
+          const score = orth + p.length;
+          if (score < bestScore) { bestScore = score; best = { c: c, r: r }; }
+        }
+      }
+      if (best && bestScore < 1000) return { stand: best, face: target, path: W.findPath(grid, from, best) };
+      if (rad >= 6) break;
+    }
+    if (best) return { stand: best, face: target, path: W.findPath(grid, from, best) };
+    // 实在没地方站：退而求其次，站上去
+    if (W.walkable(grid, target.c, target.r)) {
+      const p = W.findPath(grid, from, target);
+      if (p) return { stand: { c: target.c, r: target.r }, face: target, path: p };
+    }
+    return null;
+  };
+
+  /* 目标不可走时，向外一圈圈找最近的可走格当落脚点 */
+  W.approach = function (grid, from, target) {
+    if (W.walkable(grid, target.c, target.r)) return { stand: target, face: target };
+    for (let rad = 1; rad <= 12; rad++) {
+      let best = null, bestLen = Infinity;
+      for (let dr = -rad; dr <= rad; dr++) {
+        for (let dc = -rad; dc <= rad; dc++) {
+          if (Math.max(Math.abs(dc), Math.abs(dr)) !== rad) continue;
+          const c = target.c + dc, r = target.r + dr;
+          if (!W.walkable(grid, c, r)) continue;
+          const p = W.findPath(grid, from, { c: c, r: r });
+          if (!p) continue;
+          if (p.length < bestLen) { bestLen = p.length; best = { c: c, r: r }; }
+        }
+      }
+      if (best) return { stand: best, face: target, path: W.findPath(grid, from, best) };
+    }
+    return null;
+  };
+})();
+
+</script>
+<script>
+/* js/state.js */
+﻿/* 状态、角色移动、AI、相机、昼夜、设置 */
+(function () {
+  'use strict';
+
+  const D = window.DATA, T = D.T, TILE = D.TILE, W = window.WORLD;
+  const G = (window.G = window.G || {});
+
+  const tileOf = (x, y) => ({ c: Math.floor(x / TILE), r: Math.floor(y / TILE) });
+  G.tileOf = tileOf;
+
+  function makeChar(id, tc, tr) {
+    return {
+      id: id,
+      x: (tc + 0.5) * TILE,
+      y: (tr + 0.5) * TILE,
+      dir: 1,
+      face: { x: 1, y: 0 },     // 面朝方向（轴对齐）
+      moving: false,
+      path: [],
+      ai: { t: 0, wx: 0, wy: 0 }
+    };
+  }
+
+  G.newState = function (seed) {
+    const grid = W.generate(seed);
+    const s = {
+      v: 1,
+      grid: grid,
+      hero: 'potato',
+      chars: {
+        potato: Object.assign(makeChar('potato', D.START.c, D.START.r), { inv: emptyInv() }),
+        other:  Object.assign(makeChar('other', D.START.buddy.c, D.START.buddy.r), { inv: emptyInv() })
+      },
+      pending: null,          // {c,r,stand,ready}
+      day: 0.28 * D.DAY_SECONDS,
+      coins: 0,
+      houseLevel: 1,
+      sel: 0,                 // 快捷栏选中格
+      chest: {
+        placed: true,
+        c: D.CHEST.c,
+        r: D.CHEST.r,
+        opened: false,
+        items: (function () {
+          const a = new Array(D.CHEST_CAP).fill(null);
+          a[0] = { id: 'pickaxe', n: 1, dur: D.TOOL_DUR };
+          a[1] = { id: 'axe', n: 1, dur: D.TOOL_DUR };
+          a[2] = { id: 'hoe', n: 1, dur: D.TOOL_DUR };
+          a[3] = { id: 'seed', n: 3 };
+          a[4] = { id: 'bp_bucket', n: 1 };
+          a[5] = { id: 'bp_chest', n: 1 };
+          a[6] = { id: 'bp_pickaxe', n: 1 };
+          a[7] = { id: 'bp_axe', n: 1 };
+          a[8] = { id: 'bp_hoe', n: 1 };
+          a[9] = { id: 'bait_worm', n: 3 };
+          a[10] = { id: 'bp_stick', n: 1 };
+          a[11] = { id: 'bp_string', n: 1 };
+          return a;
+        })()
+      },
+      hits: {},               // 每一格被敲了几下
+      crops: {},              // "c,r" -> { t, w }
+      codex: {},              // 变异图鉴
+      workbench: { placed: false, c: 0, r: 0 },
+      craft2: new Array(4).fill(null),   // 背包自带 2×2
+      craft3: new Array(9).fill(null),   // 工作台 3×3
+      learned: {},                       // 已学会的图纸
+      pets: [],                          // 地图上的芝士一族
+      codexPets: {},                     // 已驯服
+      tameCount: 0,
+      petTimer: 20,
+      followers: [],                     // 已驯服、跟随中的芝士一族
+      drops: [],                         // 地上的掉落物
+      stats: { fish: 0, harvest: 0 },
+      fishing: { s: 'idle', t: 0, fish: null, ind: 0, dir: 1, hits: 0, round: 0 },
+      tasks: { enter: true },
+      settings: { volume: 0.8, zoom: 1, grid: true, autosave: true, fps: false }
+    };
+    return s;
+  };
+
+  function emptyInv() { return { hotbar: new Array(8).fill(null), bag: new Array(64).fill(null) }; }
+
+  /* ---------------- 物品栏 ---------------- */
+  G.onInvChange = null;
+  G.emitInv = function () { if (typeof G.onInvChange === 'function') G.onInvChange(); };
+  G.inv = () => G.state.chars[G.state.hero].inv;
+  G.selItem = () => G.inv().hotbar[G.state.sel] || null;
+
+  function addTo(inv, id, n, extra) {
+    let left = n || 1;
+    const max = D.STACK;
+
+    const tryFill = slots => {
+      for (const slot of slots) {
+        if (left <= 0) return;
+        if (!slot || slot.id !== id) continue;
+        const room = max - slot.n;
+        if (room <= 0) continue;
+        const add = Math.min(room, left);
+        slot.n += add; left -= add;
+      }
+    };
+    const tryEmpty = slots => {
+      for (let i = 0; i < slots.length && left > 0; i++) {
+        if (slots[i]) continue;
+        const add = Math.min(max, left);
+        slots[i] = Object.assign({ id: id, n: add }, extra || {});
+        left -= add;
+      }
+    };
+    tryFill(inv.hotbar); tryFill(inv.bag);
+    tryEmpty(inv.hotbar); tryEmpty(inv.bag);
+    return (n || 1) - left;
+  }
+
+  G.addItem = function (id, n, extra) {
+    const got = addTo(G.inv(), id, n, extra);
+    G.emitInv();
+    return got;
+  };
+
+  G.addItemTo = function (charId, id, n, extra) {
+    const ch = G.state.chars[charId];
+    if (!ch) return 0;
+    const got = addTo(ch.inv, id, n, extra);
+    G.emitInv();
+    return got;
+  };
+
+  G.chestEmpty = () => G.state.chest.items.every(it => !it);
+  G.chestAt = function (c, r) { const ch = G.state.chest; return ch.placed && ch.c === c && ch.r === r; };
+
+  G.chestTake = function (i) {
+    const c = G.state.chest, it = c.items[i];
+    if (!it) return { ok: false, msg: '这格是空的' };
+    const moved = G.addItem(it.id, it.n, it.dur !== undefined ? { dur: it.dur } : null);
+    if (!moved) return { ok: false, msg: '背包满了' };
+    it.n -= moved;
+    if (it.n <= 0) c.items[i] = null;
+    G.emitInv();
+    return { ok: true, msg: '取出 ' + D.ITEMS[it.id].name + ' ×' + moved };
+  };
+
+  G.chestPut = function (hotIndex) {
+    const inv = G.inv(), it = inv.hotbar[hotIndex];
+    if (!it) return { ok: false, msg: '这格是空的' };
+    const c = G.state.chest;
+    const k = c.items.findIndex(s => !s);
+    if (k < 0) return { ok: false, msg: '箱子满了（4×4）' };
+    c.items[k] = it; inv.hotbar[hotIndex] = null;
+    G.emitInv();
+    return { ok: true, msg: '放进箱子' };
+  };
+
+  /* E：拾起空箱子 */
+  G.pickUpChest = function () {
+    const c = G.state.chest;
+    if (!c.placed) return { ok: false, msg: '这里没有箱子' };
+    const f = G.frontTile();
+    if (f.c !== c.c || f.r !== c.r) return { ok: false, msg: '要面对着箱子才能拿' };
+    if (!G.chestEmpty()) return { ok: false, msg: '箱子里还有东西，先清空' };
+    if (!G.addItem('chest', 1)) return { ok: false, msg: '背包满了' };
+    c.placed = false;
+    return { ok: true, msg: '把箱子收起来了' };
+  };
+
+  /* E：把手里的箱子放到面前 */
+  G.placeChest = function () {
+    const s = G.state, inv = G.inv();
+    let stack = null, owner = null, slot = -1;
+    const lists = [inv.hotbar, inv.bag];
+    for (const list of lists) {
+      const i = list.findIndex(it => it && it.id === 'chest');
+      if (i >= 0) { stack = list[i]; owner = list; slot = i; break; }
+    }
+    if (!stack) return { ok: false, msg: '手里没拿箱子' };
+    if (s.chest.placed) return { ok: false, msg: '地上已经有一个箱子了' };
+    const f = G.frontTile();
+    if (!W.walkable(s.grid, f.c, f.r)) return { ok: false, msg: '这一格放不下' };
+    stack.n -= 1;
+    if (stack.n <= 0) owner[slot] = null;
+    s.chest.placed = true;
+    s.chest.c = f.c; s.chest.r = f.r;
+    s.chest.items = new Array(D.CHEST_CAP).fill(null);
+    return { ok: true, msg: '箱子放在这里了' };
+  };
+
+  /* 调时间：传 0–24 小时 */
+  G.setClock = function (hours) {
+    const h = ((hours % 24) + 24) % 24;
+    const t = ((h - 6 + 24) % 24) / 24;
+    G.state.day = t * D.DAY_SECONDS;
+    return h;
+  };
+
+  /* ---------------- 合成（2×2 与 3×3） ---------------- */
+  G.workbenchAt = function (c, r) {
+    const wb = G.state.workbench;
+    return wb.placed && wb.c === c && wb.r === r;
+  };
+
+  function countItem(id) {
+    const inv = G.inv();
+    return inv.hotbar.concat(inv.bag)
+      .filter(s => s && s.id === id)
+      .reduce((a, s) => a + s.n, 0);
+  }
+  G.countItem = countItem;
+
+  function removeItem(id, n) {
+    const inv = G.inv();
+    let left = n;
+    [inv.hotbar, inv.bag].forEach(list => {
+      for (let i = 0; i < list.length && left > 0; i++) {
+        const s = list[i];
+        if (!s || s.id !== id) continue;
+        const take = Math.min(s.n, left);
+        s.n -= take; left -= take;
+        if (s.n <= 0) list[i] = null;
+      }
+    });
+    return left === 0;
+  }
+
+  /* 有没有这张图纸（工作台本身默认会做） */
+  G.hasBlueprint = function (recipeId) {
+    const r = D.RECIPES.find(x => x.id === recipeId);
+    if (!r) return false;
+    if (r.known) return true;
+    return !!G.state.learned[recipeId];
+  };
+
+  /* 把图纸拿在手上按 F 学习 */
+  G.learnBlueprint = function () {
+    const s = G.state, inv = G.inv();
+    const sel = inv.hotbar[s.sel];
+    if (!sel || sel.id.indexOf('bp_') !== 0) return { ok: false, msg: '把图纸拿到手上（1–8）再按 F' };
+    const rid = sel.id.slice(3);
+    if (!D.ITEMS[rid]) return { ok: false, msg: '这不是图纸' };
+    if (s.learned[rid]) return { ok: false, msg: '这张图纸已经学过了' };
+    s.learned[rid] = true;
+    sel.n -= 1;
+    if (sel.n <= 0) inv.hotbar[s.sel] = null;
+    G.mark('learnedBp');
+    G.emitInv();
+    return { ok: true, msg: '学会了：' + D.ITEMS[rid].name + ' 的做法' };
+  };
+
+  function takeOneFromInv(id) {
+    const inv = G.inv();
+    for (const list of [inv.hotbar, inv.bag]) {
+      for (let i = 0; i < list.length; i++) {
+        const st = list[i];
+        if (!st || st.id !== id) continue;
+        st.n -= 1;
+        if (st.n <= 0) list[i] = null;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /* 点图纸：自动把材料摆进格子 */
+  G.autoFill = function (which, rid) {
+    const rec = D.RECIPES.find(r => r.id === rid);
+    if (!rec) return { ok: false, msg: '没有这个配方' };
+    const size = rec.size || 3;
+    if (size !== which) return { ok: false, msg: '这个配方要在工作台做' };
+    const grid = gridOf(which);
+
+    const need = {};
+    rec.pattern.forEach(row => row.forEach(id => { if (id) need[id] = (need[id] || 0) + 1; }));
+    const inGrid = {};
+    grid.forEach(g => { if (g) inGrid[g.id] = (inGrid[g.id] || 0) + g.n; });
+    for (const id in need) {
+      const total = countItem(id) + (inGrid[id] || 0);
+      if (total < need[id]) {
+        return { ok: false, msg: '材料不够：' + D.ITEMS[id].name + ' 还差 ' + (need[id] - total) };
+      }
+    }
+
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        const id = (rec.pattern[r] && rec.pattern[r][c]) || null;
+        const cell = r * size + c;
+        if (!id) { if (grid[cell]) G.craftRemove(which, cell); continue; }
+        if (grid[cell] && grid[cell].id !== id) G.craftRemove(which, cell);
+        if (!grid[cell] && takeOneFromInv(id)) grid[cell] = { id: id, n: 1 };
+      }
+    }
+    G.emitInv();
+    return { ok: true, msg: '材料摆好了' };
+  };
+
+  function gridOf(which) { return which === 2 ? G.state.craft2 : G.state.craft3; }
+
+  function gridMatrix(grid, size) {
+    const m = [];
+    for (let r = 0; r < size; r++) {
+      const row = [];
+      for (let c = 0; c < size; c++) {
+        const g = grid[r * size + c];
+        row.push(g ? g.id : null);
+      }
+      m.push(row);
+    }
+    return m;
+  }
+
+  function trim(m) {
+    if (!m.length) return [];
+    let top = 0, bottom = m.length - 1, left = 0, right = m[0].length - 1;
+    const emptyRow = r => m[r].every(x => !x);
+    const emptyCol = c => m.every(row => !row[c]);
+    while (top <= bottom && emptyRow(top)) top++;
+    while (bottom >= top && emptyRow(bottom)) bottom--;
+    if (top > bottom) return [];
+    while (left <= right && emptyCol(left)) left++;
+    while (right >= left && emptyCol(right)) right--;
+    return m.slice(top, bottom + 1).map(row => row.slice(left, right + 1));
+  }
+
+  function normalizePattern(p) {
+    const w = Math.max.apply(null, p.map(r => r.length));
+    return p.map(r => { const row = r.slice(); while (row.length < w) row.push(null); return row; });
+  }
+
+  function sameShape(a, b) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) {
+      if (a[i].length !== b[i].length) return false;
+      for (let j = 0; j < a[i].length; j++) if (a[i][j] !== b[i][j]) return false;
+    }
+    return true;
+  }
+
+  G.craftMatch = function (which) {
+    const size = which === 2 ? 2 : 3;
+    const m = trim(gridMatrix(gridOf(which), size));
+    if (!m.length) return null;
+    for (const r of D.RECIPES) {
+      if ((r.size || 3) !== which) continue;
+      if (!G.hasBlueprint(r.id)) continue;
+      if (sameShape(m, normalizePattern(r.pattern))) return r;
+    }
+    return null;
+  };
+
+  G.craftDo = function (which) {
+    const r = G.craftMatch(which);
+    if (!r) return { ok: false, msg: '形状不对，或者还没有这张图纸' };
+    const grid = gridOf(which);
+    for (let i = 0; i < grid.length; i++) {
+      const g = grid[i];
+      if (!g) continue;
+      g.n -= 1;
+      if (g.n <= 0) grid[i] = null;
+    }
+    const added = G.addItem(r.id, r.n, r.dur ? { dur: D.TOOL_DUR } : null);
+    if (!added) return { ok: false, msg: '背包满了' };
+    G.mark('crafted');
+    G.emitInv();
+    return { ok: true, msg: '做好了：' + D.ITEMS[r.id].name + '（收进背包）' };
+  };
+
+  G.craftAdd = function (which, hotIndex) {
+    const inv = G.inv(), it = inv.hotbar[hotIndex];
+    if (!it) return { ok: false, msg: '这格是空的' };
+    const grid = gridOf(which);
+    const k = grid.findIndex(g => !g);
+    if (k < 0) return { ok: false, msg: '合成栏满了' };
+    grid[k] = { id: it.id, n: 1 };
+    it.n -= 1;
+    if (it.n <= 0) inv.hotbar[hotIndex] = null;
+    G.emitInv();
+    return { ok: true };
+  };
+
+  G.craftPlaceAt = function (which, hotIndex, cell) {
+    const inv = G.inv(), it = inv.hotbar[hotIndex];
+    if (!it) return { ok: false, msg: '这格是空的' };
+    const grid = gridOf(which);
+    const g = grid[cell];
+    if (g && g.id !== it.id) return { ok: false, msg: '这里放不下别的东西' };
+    if (g && g.n >= D.STACK) return { ok: false, msg: '叠满了' };
+    if (g) g.n += 1; else grid[cell] = { id: it.id, n: 1 };
+    it.n -= 1;
+    if (it.n <= 0) inv.hotbar[hotIndex] = null;
+    G.emitInv();
+    return { ok: true };
+  };
+
+  G.hotToBag = function (hotIndex, bagIndex) {
+    const inv = G.inv(), it = inv.hotbar[hotIndex];
+    if (!it) return { ok: false, msg: '这格是空的' };
+    if (inv.bag[bagIndex]) return { ok: false, msg: '背包这格被占了' };
+    inv.bag[bagIndex] = it;
+    inv.hotbar[hotIndex] = null;
+    G.emitInv();
+    return { ok: true };
+  };
+
+  G.craftRemove = function (which, i) {
+    const grid = gridOf(which);
+    const g = grid[i];
+    if (!g) return { ok: false, msg: '这格是空的' };
+    const got = G.addItem(g.id, g.n, g.dur !== undefined ? { dur: g.dur } : null);
+    if (!got) return { ok: false, msg: '背包满了' };
+    g.n -= got;
+    if (g.n <= 0) grid[i] = null;
+    G.emitInv();
+    return { ok: true };
+  };
+
+  G.craftReturnAll = function (which) {
+    const grid = gridOf(which);
+    for (let i = 0; i < grid.length; i++) if (grid[i]) G.craftRemove(which, i);
+  };
+
+  /* 工作台：造出来是物品，按 E 放在面前 */
+  G.placeWorkbench = function () {
+    const s = G.state, inv = G.inv();
+    let stack = null, owner = null, idx2 = -1;
+    const lists = [inv.hotbar, inv.bag];
+    for (const list of lists) {
+      const i = list.findIndex(it => it && it.id === 'workbench');
+      if (i >= 0) { stack = list[i]; owner = list; idx2 = i; break; }
+    }
+    if (!stack) return { ok: false, msg: '手里没拿工作台' };
+    if (s.workbench.placed) return { ok: false, msg: '地上已经有一个工作台了' };
+    const f = G.frontTile();
+    if (!W.walkable(s.grid, f.c, f.r)) return { ok: false, msg: '面前那一格放不下' };
+
+    stack.n -= 1;
+    if (stack.n <= 0) owner[idx2] = null;
+    s.workbench.placed = true; s.workbench.c = f.c; s.workbench.r = f.r;
+    s.grid[f.r * W.COLS + f.c] = T.WORKBENCH;
+    G.emitInv();
+    return { ok: true, msg: '工作台放在这里了' };
+  };
+
+  G.pickWorkbench = function () {
+    const s = G.state;
+    if (!s.workbench.placed) return { ok: false, msg: '这里没有工作台' };
+    const f = G.frontTile();
+    if (f.c !== s.workbench.c || f.r !== s.workbench.r) return { ok: false, msg: '要面对着工作台' };
+    if (!G.addItem('workbench', 1)) return { ok: false, msg: '背包满了' };
+    s.grid[f.r * W.COLS + f.c] = T.GRASS;
+    s.workbench.placed = false;
+    G.emitInv();
+    return { ok: true, msg: '把工作台收起来了' };
+  };
+  /* ---------------- 芝士一族 ---------------- */
+  G.clockHour = function () {
+    const t = (G.state.day % D.DAY_SECONDS) / D.DAY_SECONDS;
+    return (t * 24 + 6) % 24;
+  };
+
+  function learnedCount() {
+    const s = G.state;
+    return Object.keys(s.learned).filter(k => s.learned[k]).length;
+  }
+
+  function condOk(key) {
+    const s = G.state;
+    switch (key) {
+      case 'always': return true;
+      case 'learn3': return learnedCount() >= 3;
+      case 'workbench': return s.workbench.placed;
+      case 'chest': return s.chest.placed;
+      case 'night': { const h = G.clockHour(); return h >= 20 || h < 2; }
+      case 'fish': return s.stats.fish > 0;
+      case 'harvest': return s.stats.harvest > 0;
+      case 'coins50': return s.coins >= 50;
+      case 'tame3': return s.tameCount >= 3;
+      case 'tame6': return s.tameCount >= 6;
+      case 'tame9': return s.tameCount >= 9;
+      default: return false;
+    }
+  }
+  G.condOk = condOk;
+
+  function spawnPet() {
+    const s = G.state;
+    const pool = D.PETS.filter(p => !s.codexPets[p.id] && condOk(p.cond));
+    if (!pool.length) return null;
+    const weight = p => (p.tier === 1 ? 6 : p.tier === 2 ? 2.2 : 0.7);
+    const total = pool.reduce((a, p) => a + weight(p), 0);
+    let r = Math.random() * total, pick = pool[0];
+    for (const p of pool) { r -= weight(p); if (r <= 0) { pick = p; break; } }
+
+    const me = G.hero();
+    for (let i = 0; i < 80; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const dist = (16 + Math.random() * 12) * TILE;   // 视野外：16~28 格
+      const x = me.x + Math.cos(ang) * dist;
+      const y = me.y + Math.sin(ang) * dist;
+      const tl = tileOf(x, y);
+      if (tl.c < 2 || tl.r < 2 || tl.c > D.WORLD.c - 3 || tl.r > D.WORLD.r - 3) continue;
+      if (!W.walkable(s.grid, tl.c, tl.r)) continue;
+      const v = G.viewRect;
+      if (v && x > v.x - 2 * TILE && x < v.x + v.w + 2 * TILE &&
+               y > v.y - 2 * TILE && y < v.y + v.h + 2 * TILE) continue;  // 别在画面里凭空冒出来
+      s.pets.push({
+        id: pick.id, x: x, y: y, stay: D.PET.staySec,
+        tx: x, ty: y, wt: 1 + Math.random() * 2
+      });
+      G.onPetSpawn && G.onPetSpawn(pick);
+      return pick;
+    }
+    return null;
+  }
+  G.spawnPet = spawnPet;
+
+  G.tameNearby = function () {
+    const s = G.state, me = G.hero();
+    let best = -1, bestD = Infinity;
+    s.pets.forEach((p, i) => {
+      const d = Math.hypot(p.x - me.x, p.y - me.y);
+      if (d < TILE * 1.7 && d < bestD) { bestD = d; best = i; }
+    });
+    if (best < 0) return null;
+    const pet = s.pets[best];
+    const def = D.PETS.find(p => p.id === pet.id);
+    const food = def.food || 'potato';
+    const foodName = D.ITEMS[food].name;
+    if (countItem(food) < 1) {
+      return { ok: false, msg: def.name + ' 要吃 ' + foodName + '（1 个）' };
+    }
+    removeItem(food, 1);
+    s.codexPets[pet.id] = true;
+    s.tameCount += 1;
+    s.pets.splice(best, 1);
+    s.followers.push({ id: pet.id, owner: s.hero, x: pet.x, y: pet.y, tx: pet.x, ty: pet.y, wt: 1 });
+    G.emitInv();
+    return { ok: true, msg: def.name + ' ' + def.emoji + ' 跟着你了' };
+  };
+
+  /* ---------------- 扔东西 / 掉落物 ---------------- */
+  G.throwHeld = function () {
+    const s = G.state, me = G.hero(), it = G.inv().hotbar[s.sel];
+    if (!it) return { ok: false, msg: '手上没东西可扔' };
+
+    let tx = me.x + me.face.x * TILE * 1.7;
+    let ty = me.y + me.face.y * TILE * 1.7;
+    let tl = tileOf(tx, ty);
+
+    // 面前站着另一个角色：直接扔到他脚边（相当于递给他）
+    const buddyId = s.hero === 'potato' ? 'other' : 'potato';
+    const buddy = s.chars[buddyId];
+    let aimedAtBuddy = false;
+    const bd = Math.hypot(buddy.x - me.x, buddy.y - me.y) / TILE;
+    if (bd < 3.2) {
+      const dot = ((buddy.x - me.x) * me.face.x + (buddy.y - me.y) * me.face.y) / (bd * TILE || 1);
+      if (dot > 0.35) { tl = tileOf(buddy.x, buddy.y); aimedAtBuddy = true; }
+    }
+    if (!W.walkable(s.grid, tl.c, tl.r)) {
+      let found = null;
+      for (const [dc, dr] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+        const c = tl.c + dc, r = tl.r + dr;
+        if (W.walkable(s.grid, c, r)) { found = { c: c, r: r }; break; }
+      }
+      if (!found) return { ok: false, msg: '前面扔不过去' };
+      tl = found;
+    }
+    G.inv().hotbar[s.sel].n -= 1;
+    const pile = { id: it.id, n: 1, dur: it.dur, age: 0 };
+    if (it.bait) pile.bait = it.bait;
+    if (G.inv().hotbar[s.sel].n <= 0) G.inv().hotbar[s.sel] = null;
+    s.drops.push({
+      id: pile.id, n: 1, dur: pile.dur, bait: pile.bait, age: aimedAtBuddy ? 1 : 0,
+      x: (tl.c + 0.5) * TILE + (Math.random() - 0.5) * 10,
+      y: (tl.r + 0.5) * TILE + (Math.random() - 0.5) * 8
+    });
+    G.mark('threw');
+    G.emitInv();
+    return { ok: true, msg: '扔出了 ' + D.ITEMS[it.id].name };
+  };
+
+  function autoPickup(dt) {
+    const s = G.state;
+    for (let i = s.drops.length - 1; i >= 0; i--) {
+      const d = s.drops[i];
+      d.age = (d.age || 0) + dt;
+      if (d.age < 0.45) continue;              // 刚扔出去的先别马上捡回来
+      for (const id of ['potato', 'other']) {
+        const ch = s.chars[id];
+        if (Math.hypot(ch.x - d.x, ch.y - d.y) > TILE * 0.95) continue;
+        const got = G.addItemTo(id, d.id, d.n, d.dur !== undefined ? { dur: d.dur } : null);
+        if (got > 0) {
+          d.n -= got;
+          G.onPickup && G.onPickup(id, d.id, got);
+          if (d.n <= 0) s.drops.splice(i, 1);
+          break;
+        }
+      }
+    }
+  }
+  G.autoPickup = autoPickup;
+
+  /* ---------------- 商人 ---------------- */
+  G.shopAt = function (c, r) {
+    const m = D.MERCHANT;
+    return c === m.c && r === m.r;
+  };
+
+  G.buy = function (id, n) {
+    const item = D.SHOP.buy.find(b => b.id === id);
+    if (!item) return { ok: false, msg: '没这件货' };
+    const price = item.price * (n || 1);
+    if (G.state.coins < price) return { ok: false, msg: '金币不够（要 ' + price + '）' };
+    if (!G.addItem(id, n || 1, item.dur ? { dur: D.TOOL_DUR } : null)) return { ok: false, msg: '背包满了' };
+    G.state.coins -= price;
+    G.emitInv();
+    return { ok: true, msg: '买了 ' + D.ITEMS[id].name + ' ×' + (n || 1) };
+  };
+
+  G.sell = function (id, n) {
+    const item = D.SHOP.sell.find(b => b.id === id);
+    if (!item) return { ok: false, msg: '他不收这个' };
+    const have = countItem(id);
+    const num = Math.min(n || 1, have);
+    if (num <= 0) return { ok: false, msg: '你没有这个' };
+    removeItem(id, num);
+    G.state.coins += item.price * num;
+    G.emitInv();
+    return { ok: true, msg: '卖了 ' + D.ITEMS[id].name + ' ×' + num + '，+' + (item.price * num) + ' 金币' };
+  };
+
+  /* 物品显示名（鱼竿会带饵料名） */
+  G.itemName = function (stack) {
+    if (!stack) return '';
+    const def = D.ITEMS[stack.id];
+    let name = def ? def.name : stack.id;
+    if (stack.bait && D.ITEMS[stack.bait]) name += '（' + D.ITEMS[stack.bait].name + '）';
+    return name;
+  };
+
+  /* 把饵料装到鱼竿上 */
+  G.equipBait = function (rodStack, baitId) {
+    if (!rodStack || rodStack.id !== 'rod') return { ok: false, msg: '那不是鱼竿' };
+    const bait = D.ITEMS[baitId];
+    if (!bait || baitId.indexOf('bait_') !== 0) return { ok: false, msg: '那不是饵料' };
+    if (rodStack.bait === baitId) return { ok: false, msg: '已经装着这个饵了' };
+    rodStack.bait = baitId;
+    G.emitInv();
+    return { ok: true, msg: '装上了 ' + bait.name };
+  };
+
+  /* ---------------- 钓鱼 ---------------- */
+  function idleFishing() { return { s: 'idle', t: 0, fish: null, ind: 0, dir: 1, hits: 0, round: 0 }; }
+  G.idleFishing = idleFishing;
+
+  G.atWater = function () {
+    const f = G.frontTile();
+    return W.tileAt(G.state.grid, f.c, f.r) === T.WATER;
+  };
+
+  G.startFishing = function () {
+    const s = G.state, inv = G.inv(), sel = inv.hotbar[s.sel];
+    if (s.fishing.s !== 'idle') return { ok: false, msg: '已经在钓了' };
+    if (!sel || sel.id !== 'rod') return { ok: false, msg: '要选中鱼竿' };
+    if (!G.atWater()) return { ok: false, msg: '要面对着水才能抛竿' };
+
+    let bait = sel.bait || null;
+    if (bait && countItem(bait) === 0) bait = null;
+    let fish = D.FISH[0];
+    if (bait === 'bait_bread') fish = D.FISH[2] || D.FISH[1];
+    else if (bait === 'bait_worm') fish = D.FISH[1] || D.FISH[0];
+    else if (bait === 'bait_glow') {
+      const k = D.FISH[2] || D.FISH[1];
+      fish = Object.assign({}, k, { zone: Math.min(0.42, k.zone * 1.3), speed: k.speed * 0.8 });
+    }
+    else if (bait) fish = D.FISH[1] || D.FISH[0];
+
+    s.fishing = {
+      s: 'cast',
+      t: D.FISHING.castMin + Math.random() * (D.FISHING.castMax - D.FISHING.castMin),
+      fish: fish, ind: 0, dir: 1, hits: 0, round: 0, bait: bait, rodSlot: s.sel
+    };
+    return { ok: true, msg: '抛竿了，等浮标动' };
+  };
+
+  G.fishingPress = function () {
+    const s = G.state, f = s.fishing;
+    if (f.s === 'bite') {
+      f.s = 'qte'; f.ind = 0; f.dir = 1; f.hits = 0; f.round = 0; f.t = 9;
+      return { ok: true, msg: '中鱼了！指针进绿区时点' };
+    }
+    if (f.s === 'qte') {
+      const hit = Math.abs(f.ind - 0.5) <= f.fish.zone / 2;
+      f.round += 1;
+      if (hit) f.hits += 1;
+      if (f.hits >= D.FISHING.need) {
+        const def = D.ITEMS[f.fish.id];
+        G.addItem(f.fish.id, 1);
+        s.stats.fish = (s.stats.fish || 0) + 1;
+        // 上鱼只有 20% 会掉饵
+        if (f.bait && Math.random() > D.FISHING.baitKeep) removeItem(f.bait, 1);
+        s.fishing = idleFishing();
+        return { ok: true, msg: '钓到了：' + def.name + ' ' + def.emoji };
+      }
+      if (f.round >= D.FISHING.rounds) {
+        const name = D.ITEMS[f.fish.id].name;
+        s.fishing = idleFishing();
+        return { ok: false, msg: name + ' 挣脱了……' };
+      }
+      return { ok: hit, msg: hit ? '漂亮，再来一下' : '脱钩了' };
+    }
+    return null;
+  };
+
+  function updateFishing(dt) {
+    const s = G.state, f = s.fishing;
+    if (f.s === 'idle') return;
+    if (f.s === 'cast') {
+      f.t -= dt;
+      if (f.t <= 0) { f.s = 'bite'; f.t = D.FISHING.biteWindow; }
+      return;
+    }
+    if (f.s === 'bite') {
+      f.t -= dt;
+      if (f.t <= 0) {
+        if (f.bait) removeItem(f.bait, 1);   // 丢鱼一定失去饵料
+        s.fishing = idleFishing();
+        G.onFishEnd && G.onFishEnd('鱼跑了……（饵被吃了）');
+      }
+      return;
+    }
+    if (f.s === 'qte') {
+      f.ind += f.dir * f.fish.speed * dt;
+      if (f.ind > 1) { f.ind = 1; f.dir = -1; }
+      if (f.ind < 0) { f.ind = 0; f.dir = 1; }
+      f.t -= dt;
+      if (f.t <= 0) {
+        const name = D.ITEMS[f.fish.id].name;
+        if (f.bait) removeItem(f.bait, 1);
+        s.fishing = idleFishing();
+        G.onFishEnd && G.onFishEnd(name + ' 跑了……（饵被吃了）');
+      }
+    }
+  }
+
+  /* ---------------- 木桶 ---------------- */
+  G.bucketAction = function () {
+    const s = G.state, inv = G.inv(), sel = inv.hotbar[s.sel];
+    if (!sel || sel.id !== 'bucket') return { ok: false, msg: '要选中木桶' };
+    const f = G.frontTile();
+
+    if (!sel.water) {
+      if (W.tileAt(s.grid, f.c, f.r) !== T.WATER) return { ok: false, msg: '要对着水才能装水' };
+      sel.water = true;
+      G.emitInv();
+      return { ok: true, msg: '装满了一桶水 🪣' };
+    }
+
+    const crop = s.crops[f.c + ',' + f.r];
+    if (crop && !crop.w) {
+      crop.w = true;
+      sel.water = false;
+      G.mark('watered');
+      G.emitInv();
+      return { ok: true, msg: '浇了水，这块地长得更快' };
+    }
+    if (crop && crop.w) return { ok: false, msg: '这块地已经浇过了' };
+    sel.water = false;
+    G.emitInv();
+    return { ok: true, msg: '把水倒了（这里没有作物）' };
+  };
+
+  /* 面朝格子上能做什么 */
+  const TOOL_FOR = { };
+  TOOL_FOR[T.TREE] = 'axe';
+  TOOL_FOR[T.WEED] = 'axe';
+  TOOL_FOR[T.ROCK] = 'pickaxe';
+
+  G.adjacentWater = function () {
+    const me = G.hero();
+    const p = tileOf(me.x, me.y);
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (!dc && !dr) continue;
+        if (W.tileAt(G.state.grid, p.c + dc, p.r + dr) === T.WATER) return true;
+      }
+    }
+    return false;
+  };
+
+  /* 这块地旁边有没有水（浇水用） */
+  function nearWaterTile(c, r) {
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (!dc && !dr) continue;
+        if (W.tileAt(G.state.grid, c + dc, r + dr) === T.WATER) return true;
+      }
+    }
+    return false;
+  }
+
+  G.interact = function () {
+    const s = G.state;
+    const f = G.frontTile();
+    if (G.chestAt(f.c, f.r)) return { type: 'chest' };
+    if (G.workbenchAt(f.c, f.r)) return { type: 'workbench' };
+    const t = W.tileAt(s.grid, f.c, f.r);
+    if (t === T.WORKBENCH) return { type: 'workbench' };
+    if (t === T.TILLED) return { type: 'farm', c: f.c, r: f.r };
+    const sel = G.selItem();
+    if (t === T.GRASS && sel && sel.id === 'hoe') return { type: 'till', c: f.c, r: f.r };
+    if (TOOL_FOR[t]) return { type: 'harvest', c: f.c, r: f.r, tile: t };
+    return { type: null };
+  };
+
+  /* 木锄：草地 → 农田 */
+  G.till = function (c, r) {
+    const s = G.state;
+    const inv = G.inv(), item = inv.hotbar[s.sel];
+    if (!item || item.id !== 'hoe') return { ok: false, msg: '要选中木锄' };
+    s.grid[r * W.COLS + c] = T.TILLED;
+    G.mark('tilled');
+    if (item.dur === undefined) item.dur = D.TOOL_DUR;
+    item.dur -= 1;
+    if (item.dur <= 0) {
+      inv.hotbar[s.sel] = null;
+      return { ok: true, msg: '翻好了一块地 —— 木锄坏了' };
+    }
+    return { ok: true, msg: '翻好了一块地（可以播种了）' };
+  };
+
+  /* 农田：播种 / 浇水 / 收获 */
+  G.farm = function (c, r) {
+    const s = G.state, key = c + ',' + r;
+    const inv = G.inv(), sel = inv.hotbar[s.sel];
+    const crop = s.crops[key];
+
+    if (!crop) {
+      if (!sel || sel.id !== 'seed') return { ok: false, msg: '要选中土豆种子（按 1–8）' };
+      sel.n -= 1;
+      if (sel.n <= 0) inv.hotbar[s.sel] = null;
+      s.crops[key] = { t: 0, w: false };
+      G.mark('planted');
+      return { ok: true, msg: '种下了土豆（' + D.GROW_SEC + ' 秒成熟）' };
+    }
+
+    if (crop.t < D.GROW_SEC) {
+      if (!crop.w && nearWaterTile(c, r)) {
+        crop.w = true;
+        return { ok: true, msg: '浇了水，长得更快' };
+      }
+      const left = Math.max(1, Math.ceil((D.GROW_SEC - crop.t) / (crop.w ? D.WATER_MULT : 1)));
+      return {
+        ok: false,
+        msg: '还在长，约 ' + left + ' 秒' + (crop.w ? '（已浇水）' : ' —— 站在水边按 F 能浇水')
+      };
+    }
+
+    delete s.crops[key];
+    const mutated = Math.random() < D.MUTATE;
+    if (mutated) {
+      G.addItem('potato_landmine', 1);
+      if (!s.codex.landmine) s.codex.landmine = true;
+    } else {
+      G.addItem('potato', 1);
+    }
+    s.stats.harvest = (s.stats.harvest || 0) + 1;
+    const msg = mutated
+      ? '挖出来的是土豆地雷！💣（单独一格，不和普通土豆堆叠）'
+      : '收了一个土豆 🥔';
+    return { ok: true, msg: msg, gain: mutated ? 'potato_landmine' : 'potato' };
+  };
+
+  /* 用工具敲：斧砍树/草丛，镐挖石头 */
+  G.harvest = function (c, r) {
+    const s = G.state;
+    const t = W.tileAt(s.grid, c, r);
+    const need = TOOL_FOR[t];
+    if (!need) return { ok: false, msg: '这里没什么可敲的' };
+    const inv = G.inv();
+    const item = inv.hotbar[s.sel];
+    if (!item) return { ok: false, msg: '手里空着 —— 用 1–8 选中' + (need === 'axe' ? '木斧' : '木镐') };
+    if (item.id !== need) return { ok: false, msg: '这个需要' + (need === 'axe' ? '木斧' : '木镐') };
+
+    const key = c + ',' + r;
+    const maxHp = t === T.TREE ? 3 : t === T.ROCK ? 3 : 1;
+    s.hits[key] = { n: (s.hits[key] ? s.hits[key].n : 0) + 1, max: maxHp, at: Date.now() };
+
+    // 耐久
+    if (item.dur === undefined) item.dur = D.TOOL_DUR;
+    item.dur -= 1;
+    let broke = null;
+    if (item.dur <= 0) {
+      broke = D.ITEMS[item.id].name;
+      inv.hotbar[s.sel] = null;
+    }
+
+    if (s.hits[key].n < maxHp) {
+      // 不弹字：进度交给头顶的进度条
+      return { ok: true, hit: true, broke: broke, msg: broke ? broke + '坏了' : '' };
+    }
+
+    // 打完了：掉东西
+    delete s.hits[key];
+    s.grid[r * W.COLS + c] = T.GRASS;
+    const drops = [];
+    if (t === T.TREE) {
+      drops.push(['wood', 2 + (Math.random() < 0.35 ? 1 : 0)]);
+      if (Math.random() < 0.4) drops.push(['fiber', 1]);
+    } else if (t === T.ROCK) {
+      drops.push(['stone', 2 + (Math.random() < 0.3 ? 1 : 0)]);
+    } else {
+      drops.push(['fiber', 1 + (Math.random() < 0.5 ? 1 : 0)]);
+      if (Math.random() < 0.5) drops.push(['grass', 1]);
+      // 杂草里可能藏着土豆种子
+      if (Math.random() < 0.45) drops.push(['seed', 1]);
+    }
+    const names = [];
+    drops.forEach(([id, n]) => {
+      const got = G.addItem(id, n);
+      if (got) names.push(D.ITEMS[id].name + ' ×' + got);
+    });
+    return {
+      ok: true, done: true, tile: t, drops: drops,
+      msg: '收进背包：' + names.join('、') + (broke ? '（' + broke + '坏了）' : '')
+    };
+  };
+
+  G.toBag = function (hotIndex) {
+    const inv = G.inv();
+    const it = inv.hotbar[hotIndex];
+    if (!it) return { ok: false, msg: '这格是空的' };
+    const k = inv.bag.findIndex(s => !s);
+    if (k < 0) return { ok: false, msg: '背包满了' };
+    inv.bag[k] = it; inv.hotbar[hotIndex] = null;
+    G.emitInv();
+    return { ok: true, msg: '放进背包' };
+  };
+
+  G.toHotbar = function (bagIndex) {
+    const inv = G.inv();
+    const it = inv.bag[bagIndex];
+    if (!it) return { ok: false, msg: '这格是空的' };
+    let k = inv.hotbar.findIndex(s => !s);
+    if (k < 0) k = G.state.sel;
+    if (inv.hotbar[k]) G.toBag(k);
+    inv.hotbar[k] = it; inv.bag[bagIndex] = null;
+    G.emitInv();
+    return { ok: true, msg: '放到快捷栏' };
+  };
+  /* ---------------- 存档 ---------------- */
+  const SAVE_KEY = 'potato_otherworld_v1';
+
+  G.save = function (quiet) {
+    try {
+      const s = G.state;
+      s.lastSeen = Date.now();
+      const data = {
+        v: 1, lastSeen: s.lastSeen,
+        grid: s.grid, crops: s.crops, learned: s.learned, codex: s.codex,
+        coins: s.coins, day: s.day, sel: s.sel, hero: s.hero, houseLevel: s.houseLevel,
+        chest: s.chest, workbench: s.workbench, settings: s.settings,
+        followers: s.followers, drops: s.drops, pets: s.pets, codexPets: s.codexPets,
+        tameCount: s.tameCount, stats: s.stats, petTimer: s.petTimer,
+        chars: {
+          potato: { x: s.chars.potato.x, y: s.chars.potato.y, face: s.chars.potato.face, inv: s.chars.potato.inv },
+          other:  { x: s.chars.other.x,  y: s.chars.other.y,  face: s.chars.other.face,  inv: s.chars.other.inv }
+        }
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+      G.mark('saved');
+      if (!quiet) G.toast('已保存');
+      return true;
+    } catch (e) {
+      if (!quiet) G.toast('保存失败：浏览器不让写存储');
+      return false;
+    }
+  };
+
+  G.load = function () {
+    let raw = null;
+    try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { return false; }
+    if (!raw) return false;
+    let d = null;
+    try { d = JSON.parse(raw); } catch (e) { return false; }
+    if (!d || d.v !== 1 || !d.grid) return false;
+
+    const s = G.newState(20261129);
+    s.grid = d.grid.slice();
+    s.crops = d.crops || {};
+    s.learned = d.learned || {};
+    s.codex = d.codex || {};
+    s.coins = d.coins | 0;
+    s.day = d.day || 0;
+    s.sel = d.sel | 0;
+    s.tasks = d.tasks || s.tasks;
+    s.chest = d.chest || s.chest;
+    s.workbench = d.workbench || s.workbench;
+    s.settings = Object.assign(s.settings, d.settings || {});
+    s.hero = d.hero || 'potato';
+    s.houseLevel = d.houseLevel || 1;
+    s.followers = d.followers || [];
+    s.drops = d.drops || [];
+    s.pets = d.pets || [];
+    s.codexPets = d.codexPets || {};
+    s.tameCount = d.tameCount || 0;
+    s.stats = d.stats || { fish: 0, harvest: 0 };
+    s.petTimer = d.petTimer || 20;
+    ['potato', 'other'].forEach(id => {
+      const c = d.chars && d.chars[id];
+      if (!c) return;
+      const ch = s.chars[id];
+      ch.x = c.x; ch.y = c.y;
+      ch.face = c.face || ch.face;
+      ch.inv = c.inv || ch.inv;
+      ch.path = [];
+    });
+    G.state = s;
+    return true;
+  };
+
+  G.exportText = function () {
+    G.save(true);
+    try { return btoa(unescape(encodeURIComponent(localStorage.getItem(SAVE_KEY) || ''))); }
+    catch (e) { return ''; }
+  };
+
+  G.importText = function (text) {
+    const json = decodeURIComponent(escape(atob(String(text).trim())));
+    const d = JSON.parse(json);
+    if (!d || d.v !== 1) throw new Error('不是这个游戏的存档');
+    localStorage.setItem(SAVE_KEY, JSON.stringify(d));
+    if (!G.load()) throw new Error('存档读不出来');
+    return true;
+  };
+
+  G.wipe = function () { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} };
+
+  /* 指引打点（存在 stats 里，跟着存档走） */
+  G.mark = function (key) {
+    const s = G.state;
+    if (!s.stats) s.stats = { fish: 0, harvest: 0 };
+    if (s.stats[key]) return false;
+    s.stats[key] = true;
+    return true;
+  };
+  G.marked = function (key) {
+    const st = G.state.stats || {};
+    if (key === 'harvest') return (st.harvest | 0) > 0;
+    if (key === 'fish') return (st.fish | 0) > 0;
+    if (key === 'tamed') return G.state.tameCount > 0;
+    if (key === 'placed') return !!(G.state.workbench.placed || G.state.chest.placed);
+    return !!st[key];
+  };
+
+  G.hero = () => G.state.chars[G.state.hero];
+
+  G.heroDef = () => D.HEROES.find(h => h.id === G.state.hero) || D.HEROES[0];
+  G.otherDef = () => D.HEROES.find(h => h.id !== G.state.hero) || D.HEROES[1];
+
+  G.switchHero = function () {
+    const s = G.state;
+    s.hero = s.hero === 'potato' ? 'other' : 'potato';
+    return G.heroDef().name;
+  };
+
+  function clearPending() { G.state.pending = null; }
+
+  /* 点地图：走到目标「旁边」，然后面朝它（不踩到目标格上） */
+  G.requestMove = function (c, r) {
+    G.mark('moved');
+    const s = G.state, me = G.hero();
+    const from = tileOf(me.x, me.y);
+    const t = W.tileAt(s.grid, c, r);
+    if (t < 0) return { ok: false, msg: '那里去不了' };
+
+    const a = W.approachBeside(s.grid, from, { c: c, r: r });
+    if (!a) return { ok: false, msg: '那里够不到' };
+
+    me.path = a.path || [];
+    s.pending = { c: c, r: r, stand: a.stand, ready: false };
+    if (!me.path.length && from.c === a.stand.c && from.r === a.stand.r) {
+      // 本来就在旁边：立刻转身面向它
+      const dc = c - from.c, dr = r - from.r;
+      if (Math.abs(dc) > Math.abs(dr)) me.face = { x: dc > 0 ? 1 : -1, y: 0 };
+      else if (dr) me.face = { x: 0, y: dr > 0 ? 1 : -1 };
+      s.pending.ready = true;
+    }
+    return { ok: true };
+  };
+
+  /* 沿路径走 */
+  function stepAlong(ch, dt, speed) {
+    if (!ch.path.length) { ch.moving = false; return; }
+    const wp = ch.path[0];
+    const tx = (wp.c + 0.5) * TILE, ty = (wp.r + 0.5) * TILE;
+    const dx = tx - ch.x, dy = ty - ch.y;
+    const dist = Math.hypot(dx, dy);
+    const step = speed * dt;
+    if (dist <= step) {
+      ch.x = tx; ch.y = ty;
+      ch.path.shift();
+      if (!ch.path.length) ch.moving = false;
+    } else {
+      ch.x += dx / dist * step;
+      ch.y += dy / dist * step;
+      ch.moving = true;
+    }
+    if (Math.abs(dx) > Math.abs(dy)) { if (Math.abs(dx) > 1) { ch.face = { x: dx > 0 ? 1 : -1, y: 0 }; ch.dir = ch.face.x; } }
+    else if (Math.abs(dy) > 1) { ch.face = { x: 0, y: dy > 0 ? 1 : -1 }; }
+  }
+
+  /* 键盘直接走（会撞墙停下），同时把朝向转过去 */
+  function stepDirect(ch, dx, dy, dt, speed) {
+    const len = Math.hypot(dx, dy) || 1;
+    const vx = (dx / len) * speed * dt, vy = (dy / len) * speed * dt;
+    const half = 9;
+    if (dx) ch.face = { x: dx > 0 ? 1 : -1, y: 0 };
+    if (dy) ch.face = { x: 0, y: dy > 0 ? 1 : -1 };
+    if (dx) ch.dir = dx > 0 ? 1 : -1;
+
+    const nx = ch.x + vx;
+    const tc = Math.floor((nx + Math.sign(vx || 1) * half) / TILE);
+    const tr = Math.floor(ch.y / TILE);
+    if (W.walkable(G.state.grid, tc, tr)) ch.x = nx;
+
+    const ny = ch.y + vy;
+    const tc2 = Math.floor(ch.x / TILE);
+    const tr2 = Math.floor((ny + Math.sign(vy || 1) * half) / TILE);
+    if (W.walkable(G.state.grid, tc2, tr2)) ch.y = ny;
+
+    ch.moving = true;
+  }
+
+  /* 面朝方向的那一格 */
+  G.frontTile = function () {
+    const me = G.hero();
+    const p = tileOf(me.x, me.y);
+    return { c: p.c + me.face.x, r: p.r + me.face.y };
+  };
+
+  const SPEED = 168;
+
+  function stepTo(e, tx, ty, dt, speed) {
+    const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy);
+    if (d < 1.5) return true;
+    const step = Math.min(d, speed * dt);
+    const nx = e.x + dx / d * step, ny = e.y + dy / d * step;
+    const tl = tileOf(nx, ny);
+    if (!W.walkable(G.state.grid, tl.c, tl.r)) return false;
+    e.x = nx; e.y = ny;
+    if (Math.abs(dx) > Math.abs(dy)) e.dir = dx > 0 ? 1 : -1;
+    return false;
+  }
+
+  function wander(list, dt, speedTiles) {
+    list.forEach(p => {
+      p.wt -= dt;
+      const d = Math.hypot(p.tx - p.x, p.ty - p.y);
+      if (d < 3 || p.wt <= 0) {
+        p.wt = 2 + Math.random() * 3;
+        for (let i = 0; i < 12; i++) {
+          const c = p.x + (Math.random() - 0.5) * TILE * 7;
+          const r = p.y + (Math.random() - 0.5) * TILE * 7;
+          const tl = tileOf(c, r);
+          if (W.walkable(G.state.grid, tl.c, tl.r)) { p.tx = c; p.ty = r; break; }
+        }
+      }
+      stepTo(p, p.tx, p.ty, dt, speedTiles * TILE);
+    });
+  }
+
+  G.update = function (dt, input) {
+    const s = G.state;
+    s.day += dt;
+
+    // 敲了两秒多没继续，就把进度清掉
+    const now = Date.now();
+    Object.keys(s.hits).forEach(k => { if (now - s.hits[k].at > 2600) delete s.hits[k]; });
+
+    // 芝士一族：定时刷新 / 停留倒计时
+    s.petTimer -= dt;
+    if (s.petTimer <= 0) {
+      s.petTimer = D.PET.spawnMin + Math.random() * (D.PET.spawnMax - D.PET.spawnMin);
+      if (s.pets.length < D.PET.maxOnMap) spawnPet();
+    }
+    s.pets.forEach(p => { p.stay -= dt; });
+    s.pets = s.pets.filter(p => p.stay > 0);
+    wander(s.pets, dt, 1.5);
+
+    // 已驯服：跟着自己的主人
+    s.followers.forEach(f => {
+      const owner = s.chars[f.owner] || G.hero();
+      const d = Math.hypot(owner.x - f.x, owner.y - f.y);
+      if (d > TILE * 1.8) {
+        f.pt = (f.pt || 0) - dt;
+        if (!f.path || !f.path.length || f.pt <= 0) {
+          f.pt = 1.1;
+          const from = tileOf(f.x, f.y);
+          const a = W.approach(s.grid, from, tileOf(owner.x, owner.y));
+          if (a) {
+            const p = W.findPath(s.grid, from, a.stand);
+            if (p && p.length) f.path = p;
+          }
+        }
+        if (f.path && f.path.length) {
+          const nxt = f.path[0];
+          if (stepTo(f, (nxt.c + 0.5) * TILE, (nxt.r + 0.5) * TILE, dt, TILE * 2.8)) f.path.shift();
+        } else {
+          stepTo(f, owner.x, owner.y, dt, TILE * 2.8);
+        }
+      } else {
+        f.path = null;
+        f.wt -= dt;
+        if (f.wt <= 0) {
+          f.wt = 1.6 + Math.random() * 2.4;
+          f.tx = owner.x + (Math.random() - 0.5) * TILE * 2.4;
+          f.ty = owner.y + (Math.random() - 0.5) * TILE * 2.4;
+        }
+        stepTo(f, f.tx, f.ty, dt, TILE * 0.9);
+      }
+    });
+
+    // 作物生长（浇过水的更快）
+    Object.keys(s.crops).forEach(k => {
+      const crop = s.crops[k];
+      crop.t += dt * (crop.w ? D.WATER_MULT : 1);
+    });
+
+    updateFishing(dt);
+    if (s.fishing.s !== 'idle' && input && (input.x || input.y)) {
+      s.fishing = idleFishing();
+      G.onFishEnd && G.onFishEnd('你走开了，鱼跑了');
+    }
+    const fishBusy = s.fishing.s !== 'idle';
+
+    autoPickup(dt);
+
+    const me = G.hero();
+
+    // WASD 只改朝向，不移动；走路只靠点地图
+    if (input && (input.x || input.y) && !me.path.length) {
+      if (Math.abs(input.x) >= Math.abs(input.y)) me.face = { x: input.x > 0 ? 1 : -1, y: 0 };
+      else me.face = { x: 0, y: input.y > 0 ? 1 : -1 };
+      if (me.face.x) me.dir = me.face.x;
+    }
+
+    if (!fishBusy) stepAlong(me, dt, SPEED); else me.moving = false;
+
+    // 到了目标旁边 → 转身面向目标，标记可以交互
+    if (s.pending && !me.moving && !me.path.length) {
+      const p = tileOf(me.x, me.y);
+      const st = s.pending.stand;
+      if (p.c === st.c && p.r === st.r) {
+        const dc = s.pending.c - p.c, dr = s.pending.r - p.r;
+        if (Math.abs(dc) > Math.abs(dr)) me.face = { x: dc > 0 ? 1 : -1, y: 0 };
+        else if (dr) me.face = { x: 0, y: dr > 0 ? 1 : -1 };
+        s.pending.ready = true;
+      }
+    }
+
+    // 另一个角色：AI
+    const other = G.state.chars[s.hero === 'potato' ? 'other' : 'potato'];
+    const dTiles = Math.hypot(other.x - me.x, other.y - me.y) / TILE;
+    if (dTiles > 5) {
+      if (!other.path.length) {
+        const a = W.approach(s.grid, tileOf(other.x, other.y), tileOf(me.x, me.y));
+        if (a) {
+          const p = W.findPath(s.grid, tileOf(other.x, other.y), a.stand);
+          if (p) other.path = p.slice(0, 30);
+        }
+      }
+      stepAlong(other, dt, SPEED * 0.85);
+    } else {
+      stepAlong(other, dt, SPEED * 0.7);
+      other.ai.t -= dt;
+      if (other.ai.t <= 0 && !other.path.length) {
+        other.ai.t = 2.2 + Math.random() * 3;
+        const from = tileOf(other.x, other.y);
+        const dc = Math.round((Math.random() - 0.5) * 6), dr = Math.round((Math.random() - 0.5) * 6);
+        const p = W.findPath(s.grid, from, { c: from.c + dc, r: from.r + dr });
+        if (p) other.path = p;
+      }
+    }
+  };
+
+  /* 昼夜：0 = 深夜, 0.25 = 清晨, 0.5 = 正午, 0.75 = 黄昏 */
+  G.dayT = () => (G.state.day % D.DAY_SECONDS) / D.DAY_SECONDS;
+
+  /* 天色关键帧（按钟点）。alpha = 该色调的浓度；上午为 0（原色） */
+  const SKY_KEYS = [
+    { h: 0,  r: 48,  g: 54,  b: 130, a: 0.61 },  // 午夜：蓝紫
+    { h: 2,  r: 30,  g: 33,  b: 44,  a: 0.68 },  // 深夜：最暗（灰黑，但仍看得清）
+    { h: 5,  r: 50,  g: 60,  b: 95,  a: 0.58 },
+    { h: 7,  r: 255, g: 225, b: 180, a: 0.20 },  // 七点已经比较亮
+    { h: 8,  r: 255, g: 255, b: 255, a: 0.00 },  // 上午：正常光照，一直亮到 14 点
+    { h: 14, r: 255, g: 255, b: 255, a: 0.00 },
+    { h: 16, r: 255, g: 180, b: 105, a: 0.30 },  // 下午：暖黄
+    { h: 18, r: 250, g: 150, b: 95,  a: 0.38 },
+    { h: 19.5, r: 190, g: 120, b: 175, a: 0.45 },// 黄昏：粉紫
+    { h: 21, r: 65,  g: 75,  b: 170, a: 0.56 },  // 晚上：蓝紫
+    { h: 23, r: 52,  g: 58,  b: 140, a: 0.60 },
+    { h: 24, r: 48,  g: 54,  b: 130, a: 0.61 }
+  ];
+
+  G.clockHour = function () {
+    const t = G.dayT();
+    return (t * 24 + 6) % 24;
+  };
+
+  G.sky = function () {
+    const h = G.clockHour();
+    let i = 0;
+    while (i < SKY_KEYS.length - 2 && h >= SKY_KEYS[i + 1].h) i++;
+    const a = SKY_KEYS[i], b = SKY_KEYS[i + 1];
+    const k = b.h === a.h ? 0 : (h - a.h) / (b.h - a.h);
+    const mix = (x, y) => x + (y - x) * k;
+    return {
+      r: Math.round(mix(a.r, b.r)),
+      g: Math.round(mix(a.g, b.g)),
+      b: Math.round(mix(a.b, b.b)),
+      a: mix(a.a, b.a)
+    };
+  };
+
+  G.darkness = function () { return G.sky().a; };
+
+  G.clockText = function () {
+    const h = Math.floor(G.clockHour());
+    const m = Math.floor((G.clockHour() % 1) * 60);
+    return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+  };
+})();
+</script>
+<script>
+/* js/render.js */
+﻿/* 世界绘制：地皮、水面、树石草、像素小屋、角色、路径提示、昼夜 */
+(function () {
+  'use strict';
+
+  const D = window.DATA, T = D.T, TILE = D.TILE, W = window.WORLD;
+  const G = (window.G = window.G || {});
+  const FONT = '"Microsoft YaHei","PingFang SC",system-ui,sans-serif';
+
+  function hash(c, r, k) {
+    let h = (c * 374761393 + r * 668265263 + (k || 0) * 1442695040) | 0;
+    h = (h ^ (h >>> 13)) * 1274126177;
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+  function emoji(ctx, ch, x, y, size) {
+    ctx.font = size + 'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(ch, x, y);
+  }
+  function shadow(ctx, x, y, w, h) {
+    ctx.fillStyle = 'rgba(0,0,0,.22)';
+    ctx.beginPath(); ctx.ellipse(x, y, w, h, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  function rr(ctx, x, y, w, h, r) {
+    const k = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + k, y);
+    ctx.arcTo(x + w, y, x + w, y + h, k);
+    ctx.arcTo(x + w, y + h, x, y + h, k);
+    ctx.arcTo(x, y + h, x, y, k);
+    ctx.arcTo(x, y, x + w, y, k);
+    ctx.closePath();
+  }
+  function label(ctx, text, x, y, size, color) {
+    ctx.font = '600 ' + size + 'px ' + FONT;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,16,24,.85)';
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = color || '#fff';
+    ctx.fillText(text, x, y);
+  }
+
+  /* ---------- 地面 ---------- */
+  function drawGrass(ctx, x, y, c, r) {
+    const v = hash(c, r, 1);
+    ctx.fillStyle = v < 0.33 ? '#7fa855' : v < 0.66 ? '#84ad59' : '#88b25d';
+    ctx.fillRect(x, y, TILE, TILE);
+    if (hash(c, r, 2) < 0.3) {
+      ctx.fillStyle = 'rgba(255,255,255,.05)';
+      ctx.beginPath();
+      ctx.ellipse(x + 8 + hash(c, r, 3) * 16, y + 8 + hash(c, r, 4) * 16, 6, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (hash(c, r, 5) < 0.05) {
+      const fx = x + 8 + hash(c, r, 6) * 16, fy = y + 8 + hash(c, r, 7) * 16;
+      ctx.fillStyle = hash(c, r, 8) < 0.5 ? '#ffe9a8' : '#f6c8dd';
+      ctx.beginPath(); ctx.arc(fx, fy, 2.1, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function drawWater(ctx, x, y, c, r, time) {
+    ctx.fillStyle = '#3f7fa8';
+    ctx.fillRect(x, y, TILE, TILE);
+    const land = (cc, rr) => {
+      const t = W.tileAt(G.state.grid, cc, rr);
+      return t !== -1 && t !== T.WATER;
+    };
+    ctx.fillStyle = '#cdb98a';
+    if (land(c, r - 1)) ctx.fillRect(x, y, TILE, 4);
+    if (land(c, r + 1)) ctx.fillRect(x, y + TILE - 4, TILE, 4);
+    if (land(c - 1, r)) ctx.fillRect(x, y, 4, TILE);
+    if (land(c + 1, r)) ctx.fillRect(x + TILE - 4, y, 4, TILE);
+    ctx.strokeStyle = 'rgba(255,255,255,.15)'; ctx.lineWidth = 2;
+    for (let k = 0; k < 2; k++) {
+      const ph = time * 0.8 + c * 0.6 + r * 0.9 + k * 1.7;
+      const yy = y + 10 + k * 12 + Math.sin(ph) * 2.4;
+      ctx.beginPath();
+      ctx.moveTo(x + 4, yy);
+      ctx.quadraticCurveTo(x + TILE / 2, yy + Math.cos(ph) * 3, x + TILE - 4, yy);
+      ctx.stroke();
+    }
+  }
+
+  /* ---------- 农田 ---------- */
+  function drawTilled(ctx, x, y, c, r, s) {
+    ctx.fillStyle = '#8a6039';
+    ctx.fillRect(x, y, TILE, TILE);
+    // 翻过的土块
+    ctx.fillStyle = '#7a5330';
+    for (let i = 0; i < 3; i++) {
+      ctx.fillRect(x + 3, y + 6 + i * 9, TILE - 6, 4);
+    }
+    ctx.fillStyle = 'rgba(255,255,255,.06)';
+    ctx.fillRect(x + 3, y + 4, TILE - 6, 2);
+
+    const crop = s.crops[c + ',' + r];
+    if (!crop) return;
+
+    const cx = x + TILE / 2, cy = y + TILE / 2;
+    const p = Math.min(1, crop.t / D.GROW_SEC);
+    if (crop.w) {
+      // 浇过水的深色土
+      ctx.fillStyle = 'rgba(40,70,110,.20)';
+      ctx.fillRect(x, y, TILE, TILE);
+    }
+
+    if (p < 1) {
+      // 幼苗：随进度长大（用预渲染的"实"贴图）
+      const size = 16 + p * 16;
+      // 土堆，让苗有扎根感
+      ctx.fillStyle = 'rgba(60,40,22,.45)';
+      ctx.beginPath(); ctx.ellipse(cx, cy + 8, size * 0.42, size * 0.18, 0, 0, Math.PI * 2); ctx.fill();
+      emojiSolid(ctx, '🌱', cx, cy + 7, size);
+
+      // 头顶的生长进度条（浇水后变蓝）
+      const bw = 28, bh = 6;
+      const bx = cx - bw / 2, by = y + 1;
+      ctx.fillStyle = 'rgba(8,14,20,.72)';
+      rr(ctx, bx, by, bw, bh, 3); ctx.fill();
+      ctx.fillStyle = crop.w ? '#7fd4ff' : '#9dea72';
+      rr(ctx, bx + 1, by + 1, Math.max(2, (bw - 2) * p), bh - 2, 2); ctx.fill();
+      if (crop.w) {
+        ctx.fillStyle = 'rgba(160,225,255,.95)';
+        ctx.beginPath(); ctx.arc(x + TILE - 5, y + TILE - 5, 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+    } else {
+      // 熟了：土豆 + 金色光圈
+      const pulse = 1 + Math.sin(Date.now() / 260) * 0.06;
+      ctx.fillStyle = 'rgba(60,40,22,.45)';
+      ctx.beginPath(); ctx.ellipse(cx, cy + 10, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(pulse, pulse);
+      emojiSolid(ctx, '🥔', 0, 2, 26);
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(255,226,122,.9)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, 15, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+
+  /* ---------- 像素小屋 ---------- */
+  function drawHousePixel(ctx) {
+    const H = D.HOUSE;
+    const px = H.c * TILE, py = H.r * TILE, pw = H.w * TILE, ph = H.h * TILE;
+    const baseY = py + ph;
+    shadow(ctx, px + pw / 2, baseY - 4, pw * 0.46, 10);
+
+    // 墙
+    ctx.fillStyle = '#e2c79b';
+    ctx.fillRect(px + 8, py + 26, pw - 16, ph - 30);
+    // 木梁
+    ctx.fillStyle = '#b58a5a';
+    ctx.fillRect(px + 8, py + 26, pw - 16, 6);
+    ctx.fillRect(px + 8, py + 26, 6, ph - 30);
+    ctx.fillRect(px + pw - 14, py + 26, 6, ph - 30);
+    // 屋顶（两段瓦色 + 干净的檐口，不再画黑线）
+    const roofH = 48;
+    const rx0 = px - 8, rx1 = px + pw + 8, ry = py + 30, rtop = py - 18;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(rx0, ry);
+    ctx.lineTo(px + pw / 2, rtop);
+    ctx.lineTo(rx1, ry);
+    ctx.closePath();
+    ctx.clip();
+
+    ctx.fillStyle = '#b34a3c';
+    ctx.fillRect(rx0, rtop, rx1 - rx0, ry - rtop);
+    // 上下两段瓦：上浅下深
+    ctx.fillStyle = '#c25a48';
+    ctx.fillRect(rx0, rtop, rx1 - rx0, (ry - rtop) * 0.45);
+    ctx.fillStyle = '#9c3d31';
+    ctx.fillRect(rx0, ry - 6, rx1 - rx0, 6);
+    ctx.restore();
+
+    // 屋脊 + 檐口
+    ctx.strokeStyle = '#8d3a2d';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(rx0, ry);
+    ctx.lineTo(px + pw / 2, rtop);
+    ctx.lineTo(rx1, ry);
+    ctx.stroke();
+    ctx.strokeStyle = '#7d3125';
+    ctx.beginPath();
+    ctx.moveTo(rx0, ry + 1);
+    ctx.lineTo(rx1, ry + 1);
+    ctx.stroke();
+    // 门
+    ctx.fillStyle = '#7b5334';
+    ctx.fillRect(px + pw / 2 - 13, baseY - 40, 26, 38);
+    ctx.fillStyle = '#f2c14e';
+    ctx.beginPath(); ctx.arc(px + pw / 2 + 7, baseY - 22, 2.2, 0, Math.PI * 2); ctx.fill();
+    // 窗
+    ctx.fillStyle = '#ffe9a8';
+    ctx.fillRect(px + 20, py + 44, 20, 18);
+    ctx.fillRect(px + pw - 40, py + 44, 20, 18);
+    ctx.strokeStyle = '#8a6a45'; ctx.lineWidth = 2;
+    ctx.strokeRect(px + 20, py + 44, 20, 18);
+    ctx.strokeRect(px + pw - 40, py + 44, 20, 18);
+    // 烟囱
+    ctx.fillStyle = '#9c6a4e';
+    ctx.fillRect(px + pw - 34, py - 12, 12, 20);
+  }
+
+  /* ---------- 角色 ---------- */
+  function drawChar(ctx, ch, def, isHero) {
+    const bob = ch.moving ? Math.sin(Date.now() / 90) * 1.8 : Math.sin(Date.now() / 500) * 0.9;
+    const y = ch.y + bob;
+    shadow(ctx, ch.x, ch.y + 10, 12, 5);
+
+    // 身体
+    ctx.fillStyle = def.dress;
+    ctx.beginPath();
+    ctx.roundRect(ch.x - 10, y - 26, 20, 26, 7);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 2; ctx.stroke();
+    // 腿
+    ctx.fillStyle = '#3a4a5c';
+    ctx.fillRect(ch.x - 6, y - 2, 5, 8);
+    ctx.fillRect(ch.x + 1, y - 2, 5, 8);
+    // 头（emoji）
+    emoji(ctx, ch.id === 'potato' ? '🥔' : '👻', ch.x, y - 38, 22);
+    // 名字
+    if (isHero) label(ctx, def.name + '（你）', ch.x, y - 62, 11, '#fff7e2');
+    else label(ctx, def.name, ch.x, y - 62, 10, '#bfe3ff');
+  }
+
+  /* 把 emoji 预渲染成一张更"实"的图（只算一次，避免每帧 filter 拖慢） */
+  const solidCache = new Map();
+  function emojiSolid(ctx, ch, x, y, size) {
+    const key = ch + '|' + size;
+    let cv = solidCache.get(key);
+    if (!cv) {
+      const pad = Math.ceil(size * 0.35);
+      cv = document.createElement('canvas');
+      cv.width = size + pad * 2;
+      cv.height = size + pad * 2;
+      const g = cv.getContext('2d');
+      try { g.filter = 'saturate(1.45) contrast(1.25) brightness(1.03)'; } catch (e) {}
+      g.font = size + 'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(ch, cv.width / 2, cv.height / 2);
+      solidCache.set(key, cv);
+    }
+    ctx.drawImage(cv, Math.round(x - cv.width / 2), Math.round(y - cv.height / 2));
+  }
+
+  /* ---------- 钓鱼界面 ---------- */
+  function drawFishingUI(ctx, f, W2, H2) {
+    if (!f || f.s === 'idle') return;
+    const bw = Math.min(420, W2 - 80), bh = 26;
+    const bx = (W2 - bw) / 2, by = H2 - 158;
+
+    if (f.s === 'cast') { label(ctx, '等鱼咬钩……', W2 / 2, by + 10, 14, '#dff1ff'); return; }
+    if (f.s === 'bite') {
+      label(ctx, '咬钩了！点一下（F / 点画面）', W2 / 2, by + 10, 16, '#ffe27a');
+      return;
+    }
+    if (f.s !== 'qte') return;
+
+    ctx.fillStyle = 'rgba(16,24,34,.85)';
+    rr(ctx, bx - 12, by - 36, bw + 24, bh + 58, 12); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 1.5; ctx.stroke();
+
+    ctx.fillStyle = '#2b3a4d';
+    rr(ctx, bx, by, bw, bh, bh / 2); ctx.fill();
+
+    const zw = bw * f.fish.zone, zx = bx + bw / 2 - zw / 2;
+    ctx.fillStyle = 'rgba(111,191,115,.85)';
+    rr(ctx, zx, by, zw, bh, 6); ctx.fill();
+
+    const px = bx + bw * f.ind;
+    ctx.fillStyle = '#ffe27a';
+    rr(ctx, px - 3, by - 6, 6, bh + 12, 3); ctx.fill();
+
+    for (let i = 0; i < D.FISHING.rounds; i++) {
+      ctx.beginPath();
+      ctx.arc(bx + 14 + i * 18, by - 18, 5, 0, Math.PI * 2);
+      ctx.fillStyle = i < f.hits ? '#6fbf73' : 'rgba(255,255,255,.25)';
+      ctx.fill();
+    }
+    const left = Math.max(0, f.t || 0);
+    ctx.fillStyle = 'rgba(255,255,255,.18)';
+    rr(ctx, bx + bw - 92, by - 24, 92, 8, 4); ctx.fill();
+    ctx.fillStyle = left < 3 ? '#e2705f' : '#8fd6ef';
+    rr(ctx, bx + bw - 92, by - 24, 92 * (left / 9), 8, 4); ctx.fill();
+
+    label(ctx, '绿区里点 · 命中 ' + f.hits + '/' + D.FISHING.need, W2 / 2, by + bh + 14, 12, '#dfe8f5');
+  }
+
+  /* ---------- 主绘制 ---------- */
+  G.render = function (ctx, s, cam, view, time) {
+    const dpr = G.dpr || 1, zoom = G.zoom || 1;
+    const VW = G.viewWorld ? G.viewWorld.w : view.w;
+    const VH = G.viewWorld ? G.viewWorld.h : view.h;
+
+    ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0);
+    ctx.fillStyle = '#6f9a4e';
+    ctx.fillRect(0, 0, VW, VH);
+
+    ctx.save();
+    ctx.translate(-cam.x, -cam.y);
+
+    const c0 = Math.max(0, Math.floor(cam.x / TILE) - 1);
+    const r0 = Math.max(0, Math.floor(cam.y / TILE) - 1);
+    const c1 = Math.min(W.COLS - 1, Math.ceil((cam.x + VW) / TILE) + 1);
+    const r1 = Math.min(W.ROWS - 1, Math.ceil((cam.y + VH) / TILE) + 1);
+
+    // 地面 + 水
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        const t = W.tileAt(s.grid, c, r);
+        const x = c * TILE, y = r * TILE;
+        if (t === T.WATER) drawWater(ctx, x, y, c, r, time);
+        else if (t === T.TILLED) drawTilled(ctx, x, y, c, r, s);
+        else drawGrass(ctx, x, y, c, r);
+      }
+    }
+
+    // 面朝的前一格高亮（操作目标）
+    if (s.settings.grid) {
+      const f = G.frontTile();
+      ctx.fillStyle = 'rgba(255,226,122,.14)';
+      ctx.fillRect(f.c * TILE + 1, f.r * TILE + 1, TILE - 2, TILE - 2);
+      ctx.strokeStyle = 'rgba(255,226,122,.85)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(f.c * TILE + 1, f.r * TILE + 1, TILE - 2, TILE - 2);
+    }
+
+    // 目标格提示
+    if (s.pending) {
+      ctx.strokeStyle = 'rgba(255,226,122,.9)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([5, 4]);
+      ctx.strokeRect(s.pending.c * TILE + 1, s.pending.r * TILE + 1, TILE - 2, TILE - 2);
+      ctx.setLineDash([]);
+    }
+
+    // 路径点
+    const me = G.hero();
+    if (me.path && me.path.length) {
+      ctx.fillStyle = 'rgba(255,255,255,.5)';
+      me.path.slice(0, 24).forEach((p, i) => {
+        ctx.beginPath();
+        ctx.arc((p.c + 0.5) * TILE, (p.r + 0.5) * TILE, i === 0 ? 3 : 2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // 实体：树、石头、草丛、小屋、角色（按 y 排序）
+    const ents = [];
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        const t = W.tileAt(s.grid, c, r);
+        if (t !== T.TREE && t !== T.ROCK && t !== T.WEED && t !== T.WORKBENCH) continue;
+        const x = (c + 0.5) * TILE, y = (r + 1) * TILE;
+        if (t === T.TREE) {
+          ents.push({
+            y: y, draw: () => {
+              shadow(ctx, x, y - 1, 14, 5);
+              emojiSolid(ctx, '🌳', x, y - 30, 48);
+            }
+          });
+        } else if (t === T.ROCK) {
+          ents.push({
+            y: y, draw: () => {
+              shadow(ctx, x, y - 1, 11, 4);
+              emojiSolid(ctx, '🪨', x, y - 14, 32);
+            }
+          });
+        } else if (t === T.WORKBENCH) {
+          ents.push({
+            y: y, draw: () => {
+              shadow(ctx, x, y - 2, 13, 5);
+              emojiSolid(ctx, '🛠️', x, y - 16, 30);
+            }
+          });
+        } else {
+          ents.push({
+            y: y, draw: () => {
+              emojiSolid(ctx, '🌿', x, y - 13, 28);
+            }
+          });
+        }
+      }
+    }
+    ents.push({ y: (D.HOUSE.r + D.HOUSE.h) * TILE, draw: () => drawHousePixel(ctx) });
+
+    // 地上的掉落物
+    (s.drops || []).forEach(d => {
+      const def = D.ITEMS[d.id];
+      if (!def) return;
+      ents.push({
+        y: d.y, draw: () => {
+          const bob = Math.sin(Date.now() / 320) * 2;
+          shadow(ctx, d.x, d.y + 2, 8, 3);
+          emojiSolid(ctx, def.emoji, d.x, d.y - 9 + bob, 22);
+          if (d.n > 1) label(ctx, '×' + d.n, d.x + 10, d.y + 2, 10, '#ffe9b8');
+        }
+      });
+    });
+
+    // 跟随中的芝士一族
+    (s.followers || []).forEach(p => {
+      const def = D.PETS.find(x => x.id === p.id);
+      if (!def) return;
+      ents.push({
+        y: p.y, draw: () => {
+          const bob = Math.sin(Date.now() / 380 + p.x) * 2;
+          shadow(ctx, p.x, p.y + 2, 9, 3.5);
+          if (p.x > 0) { /* 位置由逻辑维护 */ }
+          emojiSolid(ctx, def.emoji, p.x, p.y - 15 + bob, 22);
+          label(ctx, '♥', p.x - 14, p.y - 26 + bob, 10, '#ff9ec7');
+        }
+      });
+    });
+
+    // 芝士一族
+    (s.pets || []).forEach(p => {
+      const def = D.PETS.find(x => x.id === p.id);
+      if (!def) return;
+      ents.push({
+        y: p.y, draw: () => {
+          const bob = Math.sin(Date.now() / 400 + p.x) * 2;
+          shadow(ctx, p.x, p.y + 2, 10, 4);
+          if (def.tier >= 2) {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y - 16 + bob, 18, 0, Math.PI * 2);
+            ctx.fillStyle = def.tier === 3 ? 'rgba(242,193,78,.25)' : 'rgba(170,215,255,.18)';
+            ctx.fill();
+          }
+          emojiSolid(ctx, def.emoji, p.x, p.y - 16 + bob, def.tier === 3 ? 32 : 26);
+          label(ctx, def.name, p.x, p.y + 12, 10, def.tier === 3 ? '#ffd166' : '#eaf2ff');
+        }
+      });
+    });
+
+    // 商人摊位
+    const M = D.MERCHANT;
+    ents.push({
+      y: (M.r + 1) * TILE, draw: () => {
+        const x = (M.c + 0.5) * TILE, y = (M.r + 1) * TILE;
+        shadow(ctx, x, y - 2, 16, 6);
+        emojiSolid(ctx, '⛺', x, y - 22, 34);
+        emoji(ctx, '🧑‍🌾', x + 14, y - 14, 22);
+        label(ctx, '商人', x, y - 44, 11, '#ffe9b8');
+      }
+    });
+
+    // 箱子（可能是玩家放的）
+    const ch = s.chest;
+    if (ch.placed) {
+      const x = (ch.c + 0.5) * TILE, y = (ch.r + 1) * TILE;
+      ents.push({
+        y: y, draw: () => {
+          shadow(ctx, x, y - 2, 12, 5);
+          emojiSolid(ctx, '📦', x, y - 16, 30);
+        }
+      });
+    }
+
+    const heroId = s.hero;
+    Object.keys(s.chars).forEach(id => {
+      const ch = s.chars[id];
+      ents.push({ y: ch.y + 10, draw: () => drawChar(ctx, ch, D.HEROES.find(h => h.id === id), id === heroId) });
+    });
+
+    ents.sort((a, b) => a.y - b.y).forEach(e => e.draw());
+
+    // 钓鱼浮标
+    if (s.fishing && s.fishing.s !== 'idle') {
+      const ft = G.frontTile();
+      const bx = (ft.c + 0.5) * TILE, by = (ft.r + 0.5) * TILE;
+      const dip = s.fishing.s === 'bite' ? Math.sin(Date.now() / 60) * 2 + 3 : Math.sin(Date.now() / 400) * 1.5;
+      shadow(ctx, bx, by + 5, 5, 2);
+      ctx.fillStyle = '#f2f4f8';
+      ctx.beginPath(); ctx.arc(bx, by - 2 + dip, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e05a4a';
+      ctx.beginPath(); ctx.arc(bx, by - 4 + dip, 5, Math.PI, Math.PI * 2); ctx.fill();
+      if (s.fishing.s === 'bite') {
+        label(ctx, '❗', bx, by - 26, 18, '#ffe27a');
+      }
+    }
+
+    // 敲击进度条：画在目标头顶
+    Object.keys(s.hits).forEach(k => {
+      const h = s.hits[k];
+      if (!h || !h.n) return;
+      const parts = k.split(',');
+      const c = Number(parts[0]), r = Number(parts[1]);
+      const x = (c + 0.5) * TILE;
+      const y = r * TILE - 6;
+      const w = 40, hh = 7;
+      ctx.fillStyle = 'rgba(8,14,20,.72)';
+      rr(ctx, x - w / 2, y, w, hh, 3.5); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1;
+      rr(ctx, x - w / 2, y, w, hh, 3.5); ctx.stroke();
+      const p = Math.max(0.06, Math.min(1, h.n / h.max));
+      ctx.fillStyle = '#ffe27a';
+      rr(ctx, x - w / 2 + 1, y + 1, (w - 2) * p, hh - 2, 2.5); ctx.fill();
+    });
+
+    ctx.restore();
+
+    // 钓鱼界面
+    drawFishingUI(ctx, s.fishing, VW, VH);
+
+    // 天色：先乘法压暗，再给夜里补一层淡淡的蓝紫（否则草地会一直是绿的）
+    const sky = G.sky();
+    if (sky.a > 0.004) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.globalAlpha = Math.min(1, sky.a);
+      ctx.fillStyle = 'rgb(' + sky.r + ',' + sky.g + ',' + sky.b + ')';
+      ctx.fillRect(0, 0, VW, VH);
+      ctx.restore();
+    }
+    if (sky.b > sky.r + 10) {
+      // 夜色偏蓝紫：再叠一层「色相」混合，把草地也染成蓝紫，而不是只变暗
+      ctx.save();
+      ctx.globalCompositeOperation = 'color';
+      ctx.globalAlpha = Math.min(0.55, (sky.a - 0.2) * 1.5);
+      ctx.fillStyle = 'rgb(' + sky.r + ',' + sky.g + ',' + sky.b + ')';
+      ctx.fillRect(0, 0, VW, VH);
+      ctx.restore();
+    }
+  };
+})();
+
+</script>
+<script>
+/* js/main.js */
+﻿/* 主循环：首屏、全屏画布、点地走路、换人、HUD、菜单 */
+(function () {
+  'use strict';
+
+  const D = window.DATA, N = D.NUM, T = D.T, TILE = D.TILE, W = window.WORLD, G = window.G;
+  const $ = s => document.querySelector(s);
+
+  const canvas = $('#game');
+  const ctx = canvas.getContext('2d');
+  const view = { w: 960, h: 540 };
+  G.view = view;
+  G.dpr = 1;
+  G.zoom = 1;
+  G.cam = { x: 0, y: 0 };
+
+  let running = false;
+  let selectedSlot = 0;
+
+  /* ---------------- 尺寸 ---------------- */
+  function resize() {
+    const w = Math.max(320, innerWidth), h = Math.max(240, innerHeight);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    view.w = w; view.h = h; G.dpr = dpr;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+  }
+  addEventListener('resize', resize);
+
+  /* ---------------- 提示 ---------------- */
+  const toastBox = $('#toast');
+  function toast(msg) {
+    const el = document.createElement('span');
+    el.textContent = msg;
+    toastBox.appendChild(el);
+    while (toastBox.children.length > 3) toastBox.removeChild(toastBox.firstChild);
+    setTimeout(() => el.remove(), 2200);
+  }
+  G.toast = toast;
+  G.onPickup = function (who, id, n) {
+    const mine = (who === G.state.hero);
+    if (!mine) return;
+    toast('捡起 ' + D.ITEMS[id].name + (n > 1 ? ' ×' + n : ''));
+  };
+
+  /* ---------------- 音效（程序化，无音频文件） ---------------- */
+  let actx = null;
+  function ensureAudio() {
+    if (!actx) {
+      try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; }
+    }
+    if (actx && actx.state === 'suspended') actx.resume();
+    return actx;
+  }
+  const SFX = {
+    click:   { hz: 520, type: 'square',   dur: 0.05, vol: 0.5 },
+    hit:     { hz: 260, type: 'triangle', dur: 0.06, vol: 0.6 },
+    chop:    { hz: 180, type: 'sawtooth', dur: 0.09, vol: 0.55 },
+    harvest: { hz: 720, type: 'sine',     dur: 0.14, vol: 0.6, up: 1.5 },
+    craft:   { hz: 640, type: 'square',   dur: 0.12, vol: 0.5 },
+    coin:    { hz: 1150, type: 'triangle', dur: 0.09, vol: 0.5 },
+    fish:    { hz: 860, type: 'sine',     dur: 0.16, vol: 0.6, up: 1.4 },
+    tame:    { hz: 980, type: 'sine',     dur: 0.22, vol: 0.6, up: 1.6 },
+    error:   { hz: 150, type: 'square',   dur: 0.12, vol: 0.45 }
+  };
+  function sfx(kind) {
+    const a = ensureAudio();
+    if (!a) return;
+    const cfg = SFX[kind] || SFX.click;
+    const vol = Math.min(1, (G.state.settings.volume === undefined ? 0.7 : G.state.settings.volume)) * 0.22 * cfg.vol;
+    if (vol <= 0.002) return;
+    const t0 = a.currentTime;
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = cfg.type;
+    o.frequency.setValueAtTime(cfg.hz, t0);
+    if (cfg.up) o.frequency.exponentialRampToValueAtTime(cfg.hz * cfg.up, t0 + cfg.dur);
+    g.gain.setValueAtTime(vol, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + cfg.dur);
+    o.connect(g).connect(a.destination);
+    o.start(t0);
+    o.stop(t0 + cfg.dur + 0.02);
+  }
+  G.sfx = sfx;
+  addEventListener('pointerdown', ensureAudio, { once: true });
+  addEventListener('keydown', ensureAudio, { once: true });
+  G.onFishEnd = function (msg) { toast(msg); };
+
+  /* ---------------- 相机 ---------------- */
+  const worldW = W.COLS * TILE, worldH = W.ROWS * TILE;
+  function updateCam() {
+    G.viewRect = { x: G.cam.x, y: G.cam.y, w: view.w, h: view.h };
+    const z = G.zoom;
+    const vw = view.w / z, vh = view.h / z;
+    const me = G.hero();
+    G.cam.x = Math.max(0, Math.min(worldW - vw, me.x - vw / 2));
+    G.cam.y = Math.max(0, Math.min(worldH - vh, me.y - vh / 2));
+    G.viewWorld = { w: vw, h: vh };
+  }
+
+  /* ---------------- 手绘小图标（木镐、植物纤维） ---------------- */
+  function makeIcon(draw, S) {
+    const c = document.createElement('canvas');
+    c.width = c.height = S || 32;
+    const g = c.getContext('2d');
+    draw(g, c.width);
+    return c.toDataURL();
+  }
+  const ICONS = {
+    pickaxe: makeIcon((g, S) => {
+      // 木柄
+      g.strokeStyle = '#8a5a33'; g.lineWidth = 4; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(S * 0.30, S * 0.84); g.lineTo(S * 0.66, S * 0.28); g.stroke();
+      g.strokeStyle = '#a9743f'; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(S * 0.32, S * 0.82); g.lineTo(S * 0.64, S * 0.30); g.stroke();
+      // 镐头（弯月）
+      g.strokeStyle = '#8d949c'; g.lineWidth = 5; g.lineCap = 'round';
+      g.beginPath(); g.arc(S * 0.62, S * 0.30, S * 0.26, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+      g.strokeStyle = '#cfd6de'; g.lineWidth = 2;
+      g.beginPath(); g.arc(S * 0.62, S * 0.30, S * 0.26, Math.PI * 1.14, Math.PI * 1.86); g.stroke();
+      // 绑绳
+      g.strokeStyle = '#6b4a2a'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(S * 0.50, S * 0.44); g.lineTo(S * 0.62, S * 0.52); g.stroke();
+    }, 32),
+    fiber: makeIcon((g, S) => {
+      const strands = [
+        [0.30, 0.88, 0.20, 0.30],
+        [0.40, 0.90, 0.38, 0.22],
+        [0.50, 0.90, 0.56, 0.20],
+        [0.60, 0.88, 0.74, 0.28]
+      ];
+      strands.forEach(([x1, y1, x2, y2], i) => {
+        g.strokeStyle = i % 2 ? '#e2cd97' : '#c9ad74';
+        g.lineWidth = 2.2; g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(S * x1, S * y1);
+        g.quadraticCurveTo(S * (x1 + (x2 - x1) * 0.5 + 0.06), S * 0.55, S * x2, S * y2);
+        g.stroke();
+      });
+      // 束带
+      g.strokeStyle = '#8a6a3f'; g.lineWidth = 2.6;
+      g.beginPath(); g.moveTo(S * 0.28, S * 0.70); g.lineTo(S * 0.72, S * 0.70); g.stroke();
+    }, 32),
+    hoe: makeIcon((g, S) => {
+      // 木柄
+      g.strokeStyle = '#8a5a33'; g.lineWidth = 4; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(S * 0.28, S * 0.86); g.lineTo(S * 0.66, S * 0.26); g.stroke();
+      g.strokeStyle = '#a9743f'; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(S * 0.30, S * 0.84); g.lineTo(S * 0.64, S * 0.28); g.stroke();
+      // 锄板
+      g.fillStyle = '#8d949c';
+      g.beginPath();
+      g.moveTo(S * 0.52, S * 0.22);
+      g.lineTo(S * 0.88, S * 0.22);
+      g.lineTo(S * 0.88, S * 0.36);
+      g.lineTo(S * 0.54, S * 0.32);
+      g.closePath();
+      g.fill();
+      g.fillStyle = '#cfd6de';
+      g.fillRect(S * 0.52, S * 0.20, S * 0.36, S * 0.04);
+      // 绑绳
+      g.strokeStyle = '#6b4a2a'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(S * 0.56, S * 0.30); g.lineTo(S * 0.70, S * 0.38); g.stroke();
+    }, 32)
+  };
+  D.ITEMS.pickaxe.iconUrl = ICONS.pickaxe;
+  D.ITEMS.fiber.iconUrl = ICONS.fiber;
+  D.ITEMS.hoe.iconUrl = ICONS.hoe;
+
+  function iconHtml(id) {
+    const def = D.ITEMS[id];
+    if (def.iconUrl) return '<img class="ico-img" alt="" src="' + def.iconUrl + '">';
+    return '<span class="ico">' + def.emoji + '</span>';
+  }
+
+  /* ---------------- 物品悬停提示 ---------------- */
+  const tipEl = $('#tip');
+  function bindTips(root) {
+    if (!root) return;
+    root.querySelectorAll('[data-item]').forEach(el => {
+      el.addEventListener('mouseenter', ev => {
+        const def = D.ITEMS[el.dataset.item];
+        if (!def) return;
+        let label = def.name;
+        if (el.dataset.bait && D.ITEMS[el.dataset.bait]) label += '（' + D.ITEMS[el.dataset.bait].name + '）';
+        if (el.dataset.dur) label += '（耐久 ' + el.dataset.dur + '/' + D.TOOL_DUR + '）';
+        tipEl.textContent = label;
+        tipEl.hidden = false;
+        moveTip(ev);
+      });
+      el.addEventListener('mousemove', moveTip);
+      el.addEventListener('mouseleave', () => { tipEl.hidden = true; });
+    });
+  }
+  function moveTip(ev) {
+    tipEl.style.left = (ev.clientX + 14) + 'px';
+    tipEl.style.top = (ev.clientY + 14) + 'px';
+  }
+
+  /* ---------------- HUD ---------------- */
+  const hotbar = $('#hotbar');
+  function slotHtml(it, i, where) {
+    const num = where === 'h' ? '<span class="n">' + (i + 1) + '</span>' : '';
+    const body = it ? iconHtml(it.id) : '';
+    const cnt = it && it.n > 1 ? '<span class="cnt">' + it.n + '</span>' : '';
+    return '<div class="slot" data-where="' + where + '" data-i="' + i + '"' +
+      (it ? ' data-item="' + it.id + '"' : '') +
+      (it && it.dur !== undefined ? ' data-dur="' + it.dur + '"' : '') +
+      (it && it.bait ? ' data-bait="' + it.bait + '"' : '') + '>' + num + body + cnt + '</div>';
+  }
+  function paintHotbar() {
+    const inv = G.inv();
+    hotbar.innerHTML = inv.hotbar.map((it, i) =>
+      '<div class="slot' + (i === G.state.sel ? ' sel' : '') + '" data-hslot="' + i + '"' +
+      (it ? ' data-item="' + it.id + '"' : '') +
+      (it && it.dur !== undefined ? ' data-dur="' + it.dur + '"' : '') + '>' +
+      (it ? iconHtml(it.id) : '') +
+      (it && it.n > 1 ? '<span class="cnt">' + it.n + '</span>' : '') +
+      '<span class="n">' + (i + 1) + '</span></div>').join('');
+    hotbar.querySelectorAll('[data-hslot]').forEach(el => {
+      el.addEventListener('click', () => { G.mark('hotbarPicked'); G.state.sel = Number(el.dataset.hslot); paintHotbar(); });
+    });
+    bindTips(hotbar);
+    paintHud();
+  }
+  function selectSlot(i) { G.state.sel = i; paintHotbar(); }
+
+  let lastTutorDone = 0;
+  function paintTasks() {
+    const total = D.TUTOR.length;
+    const done = D.TUTOR.filter(t => G.marked(t.id)).length;
+    $('#task-count').textContent = done + '/' + total;
+    const cur = D.TUTOR.find(t => !G.marked(t.id));
+    $('#task-list').innerHTML = D.TUTOR.map(t => {
+      const d = G.marked(t.id);
+      const cls = d ? 'done' : (cur && cur.id === t.id ? 'cur' : '');
+      return '<li class="' + cls + '">' + t.text + '</li>';
+    }).join('');
+
+    if (done > lastTutorDone) {
+      const just = D.TUTOR.filter(t => G.marked(t.id));
+      const latest = just[just.length - 1];
+      if (latest && running) { toast('✓ ' + latest.text); sfx('craft'); }
+      lastTutorDone = done;
+    }
+    return done;
+  }
+  function completeTask() {}
+  function tutorTick() { if (running) paintTasks(); }
+
+  function paintHud() {
+    const s = G.state;
+    $('#hud-house').textContent = 'Lv.' + s.houseLevel;
+    $('#hud-coins').textContent = s.coins;
+    $('#hud-clock').textContent = G.clockText();
+    const def = G.heroDef();
+    $('#portrait-face').textContent = s.hero === 'potato' ? '🥔' : '🌍';
+    $('#portrait-name').textContent = def.name;
+
+    const hint = $('#hint');
+    if (s.pending && s.pending.ready) {
+      hint.hidden = false;
+      hint.innerHTML = '按 <b>F</b> 操作前面那一格';
+    } else {
+      hint.hidden = true;
+    }
+  }
+
+  /* ---------------- 菜单 ---------------- */
+  const menu = $('#menu');
+  let cursorOn = false;
+  function setCursor(on) {
+    cursorOn = !!on;
+    document.body.classList.toggle('show-cursor', cursorOn);
+  }
+  function paintCodex() {
+    const s = G.state;
+    const got = D.MUTATIONS.filter(m => s.codex[m.id]).length;
+    $('#codex-mut').innerHTML = D.MUTATIONS.map(m => {
+      const own = !!s.codex[m.id];
+      return '<div class="card ' + (own ? '' : 'locked') + '">' +
+        '<div class="big">' + (own ? m.emoji : '❔') + '</div>' +
+        '<div class="name">' + m.name + '</div>' +
+        '<div class="meta">' + (own ? m.desc : '还没发现') + '</div>' +
+        '</div>';
+    }).join('') + '<p class="note">已发现 ' + got + '/' + D.MUTATIONS.length + '</p>';
+
+    const tameCount = D.PETS.filter(p => s.codexPets[p.id]).length;
+    const petsEl = $('#codex-pets');
+    if (petsEl) {
+      petsEl.innerHTML = D.PETS.map(p => {
+        const own = !!s.codexPets[p.id];
+        return '<div class="card ' + (own ? '' : 'locked') + '">' +
+          '<div class="big">' + (own ? p.emoji : '❔') + '</div>' +
+          '<div class="name">' + p.name + '</div>' +
+          '<div class="meta">' + (own ? '已驯服' : p.condText) + ' · 吃' + D.ITEMS[p.food].name + '</div>' +
+          '<div class="tag">' + (p.tier === 3 ? '传说' : p.tier === 2 ? '进阶' : '基础') + '</div>' +
+          '</div>';
+      }).join('') + '<p class="note">已驯服 ' + tameCount + '/' + D.PETS.length + '</p>';
+    }
+  }
+
+  function openMenu() {
+    menu.hidden = false;
+    setCursor(true);
+    syncSettings();
+    paintCodex();
+  }
+  function closeMenu() {
+    menu.hidden = true;
+    setCursor(false);
+  }
+  $('#btn-menu').addEventListener('click', openMenu);
+  $('#menu-close').addEventListener('click', closeMenu);
+  menu.querySelectorAll('.menu-tabs button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      menu.querySelectorAll('.menu-tabs button').forEach(b => b.classList.toggle('on', b === btn));
+      const name = btn.dataset.tab;
+      menu.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === 'tab-' + name));
+    });
+  });
+  $('#btn-quit').addEventListener('click', () => {
+    closeMenu();
+    $('#hud').hidden = true;
+    $('#splash').hidden = false;
+    running = false;
+  });
+
+  /* 设置 */
+  function syncSettings() {
+    const st = G.state.settings;
+    $('#set-volume').value = st.volume;
+    $('#set-zoom').value = st.zoom;
+    $('#set-grid').checked = st.grid;
+    $('#set-autosave').checked = st.autosave;
+    $('#set-fps').checked = st.fps;
+    $('#fps').hidden = !st.fps;
+  }
+  $('#set-volume').addEventListener('input', e => { G.state.settings.volume = Number(e.target.value); });
+  $('#set-zoom').addEventListener('input', e => {
+    G.state.settings.zoom = Number(e.target.value);
+    G.zoom = G.state.settings.zoom;
+  });
+  $('#set-grid').addEventListener('change', e => { G.state.settings.grid = e.target.checked; });
+  $('#set-autosave').addEventListener('change', e => { G.state.settings.autosave = e.target.checked; });
+  $('#set-fps').addEventListener('change', e => {
+    G.state.settings.fps = e.target.checked;
+    $('#fps').hidden = !e.target.checked;
+  });
+
+  /* ---------------- 箱子 ---------------- */
+  const chestEl = $('#chest'), bagEl = $('#bag'), timeEl = $('#time-panel');
+
+  function paintChest() {
+    const c = G.state.chest;
+    $('#chest-grid').innerHTML = c.items.map((it, i) => slotHtml(it, i, 'c')).join('');
+    $('#chest-hot').innerHTML = G.inv().hotbar.map((it, i) => slotHtml(it, i, 'h')).join('');
+    bindTips($('#chest-grid'));
+    bindTips($('#chest-hot'));
+
+    $('#chest-grid').querySelectorAll('[data-where]').forEach(el => {
+      el.addEventListener('click', () => {
+        const r = G.chestTake(Number(el.dataset.i));
+        if (r.msg) toast(r.msg);
+        paintChest(); paintHotbar();
+        if (G.chestEmpty()) completeTask('chest');
+      });
+    });
+    $('#chest-hot').querySelectorAll('[data-where]').forEach(el => {
+      el.addEventListener('click', () => {
+        const r = G.chestPut(Number(el.dataset.i));
+        if (r.msg) toast(r.msg);
+        paintChest(); paintHotbar();
+      });
+    });
+  }
+  function openChest() {
+    if (G.mark('chestOpened')) paintTasks();
+    if (!G.state.chest.placed) return;
+    G.state.chest.opened = true;
+    paintChest();
+    chestEl.hidden = false;
+  }
+  $('#chest-close').addEventListener('click', () => { chestEl.hidden = true; });
+  $('#chest-all').addEventListener('click', () => {
+    let got = 0;
+    G.state.chest.items.forEach((it, i) => { if (it && G.chestTake(i).ok) got++; });
+    toast(got ? '东西都收进背包了' : '箱子已经空了');
+    paintChest(); paintHotbar();
+    if (G.chestEmpty()) completeTask('chest');
+  });
+
+  /* ---------------- 背包（含 2×2 合成） ---------------- */
+  let selHot = null;   // 选中的快捷栏格（用于往合成格/背包里放）
+
+  function slotCls(i) { return 'slot' + (selHot === i ? ' picked' : ''); }
+
+  function hotbarHtml(withIndex) {
+    const inv = G.inv();
+    return inv.hotbar.map((it, i) =>
+      '<div class="' + slotCls(i) + '" data-hot="' + i + '"' +
+      (it ? ' data-item="' + it.id + '"' : '') +
+      (it && it.dur !== undefined ? ' data-dur="' + it.dur + '"' : '') +
+      (it && it.bait ? ' data-bait="' + it.bait + '"' : '') + '>' +
+      (it ? iconHtml(it.id) : '') +
+      (it && it.n > 1 ? '<span class="cnt">' + it.n + '</span>' : '') +
+      '<span class="n">' + (i + 1) + '</span></div>').join('');
+  }
+
+  function stackOf(ref) {
+    const inv = G.inv();
+    const parts = ref.split(':');
+    return (parts[0] === 'hot' ? inv.hotbar : inv.bag)[Number(parts[1])];
+  }
+
+  function handleDrop(src, dst) {
+    const inv = G.inv();
+    const sp = src.split(':'), dp = dst.split(':');
+    const srcArr = sp[0] === 'hot' ? inv.hotbar : inv.bag;
+    const dstArr = dp[0] === 'hot' ? inv.hotbar : inv.bag;
+    const si = Number(sp[1]), di = Number(dp[1]);
+    const a = srcArr[si], b = dstArr[di];
+    if (!a) return;
+    if (b && b.id === 'rod' && a.id.indexOf('bait_') === 0) {
+      toast(G.equipBait(b, a.id).msg);
+      return;
+    }
+    if (!b) { dstArr[di] = a; srcArr[si] = null; G.emitInv(); return; }
+    dstArr[di] = a; srcArr[si] = b;
+    G.emitInv();
+  }
+
+  function bindBagDrag() {
+    const panel = $('#bag');
+    panel.querySelectorAll('#bag-hot [data-hot]').forEach(el => { el.dataset.drag = 'hot:' + el.dataset.hot; });
+    panel.querySelectorAll('#bag-grid [data-bag]').forEach(el => { el.dataset.drag = 'bag:' + el.dataset.bag; });
+    panel.querySelectorAll('[data-drag]').forEach(el => {
+      if (!stackOf(el.dataset.drag)) return;
+      el.setAttribute('draggable', 'true');
+      el.addEventListener('dragstart', ev => ev.dataTransfer.setData('text/plain', el.dataset.drag));
+      el.addEventListener('dragover', ev => ev.preventDefault());
+      el.addEventListener('drop', ev => {
+        ev.preventDefault();
+        const src = ev.dataTransfer.getData('text/plain');
+        if (src && src !== el.dataset.drag) handleDrop(src, el.dataset.drag);
+      });
+    });
+  }
+
+  function bindCraftPanel(which, gridSel, resultEl) {
+    // 快捷栏：点一下选中
+    document.querySelectorAll('#bag-hot [data-hot], #craft-hot [data-hot]').forEach(el => {});
+    $(gridSel).querySelectorAll('[data-cell]').forEach(el => {
+      el.addEventListener('contextmenu', ev => {
+        ev.preventDefault();
+        const cell = Number(el.dataset.cell);
+        const r = G.craftRemove(which, cell);
+        if (!r.ok && r.msg) toast(r.msg);
+      });
+      el.addEventListener('click', () => {
+        const cell = Number(el.dataset.cell);
+        const grid = which === 2 ? G.state.craft2 : G.state.craft3;
+        if (selHot !== null && G.inv().hotbar[selHot]) {
+          const r = G.craftPlaceAt(which, selHot, cell);
+          if (!r.ok && r.msg) toast(r.msg);
+          if (!G.inv().hotbar[selHot]) selHot = null;
+        } else if (grid[cell]) {
+          const r = G.craftRemove(which, cell);
+          if (!r.ok && r.msg) toast(r.msg);
+        }
+      });
+    });
+  }
+
+  function paintBag() {
+    const inv = G.inv();
+    $('#bag-craft').innerHTML = G.state.craft2.map((g, i) =>
+      '<div class="slot" data-cell="' + i + '"' + (g ? ' data-item="' + g.id + '"' : '') + '>' +
+      (g ? iconHtml(g.id) : '') + (g && g.n > 1 ? '<span class="cnt">' + g.n + '</span>' : '') + '</div>').join('');
+    const res2 = G.craftMatch(2);
+    $('#bag-result').innerHTML = res2 ? '<div class="slot" data-item="' + res2.id + '">' + iconHtml(res2.id) + '</div>' : '<div class="slot"></div>';
+    $('#bag-hot').innerHTML = hotbarHtml();
+    $('#bag-grid').innerHTML = inv.bag.map((it, i) =>
+      '<div class="slot" data-bag="' + i + '"' + (it ? ' data-item="' + it.id + '"' : '') +
+      (it && it.bait ? ' data-bait="' + it.bait + '"' : '') + '>' +
+      (it ? iconHtml(it.id) : '') + (it && it.n > 1 ? '<span class="cnt">' + it.n + '</span>' : '') + '</div>').join('');
+    bindTips($('#bag-craft')); bindTips($('#bag-result'));
+    const res2El = $('#bag-result .slot');
+    if (res2El) res2El.addEventListener('click', () => {
+      const r = G.craftDo(2);
+      toast(r.msg);
+      sfx(r.ok ? 'craft' : 'error');
+      if (r.ok) completeTask('craft');
+    });
+    bindTips($('#bag-hot')); bindTips($('#bag-grid'));
+
+    $('#bag-hot').querySelectorAll('[data-hot]').forEach(el => {
+      el.addEventListener('click', () => {
+        const i = Number(el.dataset.hot);
+        selHot = (selHot === i ? null : i);
+        paintBag(); paintCraft();
+      });
+    });
+    $('#bag-grid').querySelectorAll('[data-bag]').forEach(el => {
+      el.addEventListener('click', () => {
+        const i = Number(el.dataset.bag);
+        if (selHot !== null && G.inv().hotbar[selHot] && !G.inv().bag[i]) {
+          const r = G.hotToBag(selHot, i);
+          if (!r.ok && r.msg) toast(r.msg);
+          selHot = null;
+        } else if (G.inv().bag[i]) {
+          const r = G.toHotbar(i);
+          if (!r.ok && r.msg) toast(r.msg);
+        }
+      });
+    });
+    bindCraftPanel(2, '#bag-craft');
+    bindBagDrag();
+  }
+  function openBag() { selHot = null; paintBag(); bagEl.hidden = false; if (G.mark('bagOpened')) paintTasks(); }
+  $('#bag-close').addEventListener('click', () => { G.craftReturnAll(2); selHot = null; bagEl.hidden = true; });
+  $('#bag-craft-do').addEventListener('click', () => {
+    const r = G.craftDo(2);
+    toast(r.msg);
+    sfx(r.ok ? 'craft' : 'error');
+    if (r.ok) completeTask('craft');
+  });
+
+  /* ---------------- 工作台 3×3 ---------------- */
+  const craftEl = $('#craft');
+
+  function recipeCard(r) {
+    const known = G.hasBlueprint(r.id);
+    const size = r.size || 3;
+    const pat = r.pattern;
+    let cells = '';
+    for (let rr = 0; rr < size; rr++) {
+      for (let cc = 0; cc < size; cc++) {
+        const id = (pat[rr] && pat[rr][cc]) || null;
+        cells += '<i' + (id ? ' title="' + D.ITEMS[id].name + '"' : '') + '>' + (id ? D.ITEMS[id].emoji : '') + '</i>';
+      }
+    }
+    return '<div class="recipe ' + (known ? '' : 'unknown') + '">' +
+      '<div class="rp" style="grid-template-columns:repeat(' + size + ',18px)">' + cells + '</div>' +
+      '<div class="rn">' + D.ITEMS[r.id].name + '</div>' +
+      '<div class="rk">' + (known ? '已解锁' : '缺图纸') + '</div></div>';
+  }
+
+  function paintCraft() {
+    const grid = G.state.craft3;
+    $('#craft-grid').innerHTML = grid.map((g, i) =>
+      '<div class="slot" data-cell="' + i + '"' + (g ? ' data-item="' + g.id + '"' : '') + '>' +
+      (g ? iconHtml(g.id) : '') + (g && g.n > 1 ? '<span class="cnt">' + g.n + '</span>' : '') + '</div>').join('');
+    const res = G.craftMatch(3);
+    $('#craft-result').innerHTML = res ? '<div class="slot" data-item="' + res.id + '">' + iconHtml(res.id) + '</div>' : '<div class="slot"></div>';
+    $('#craft-hot').innerHTML = hotbarHtml();
+    $('#craft-recipes').innerHTML = D.RECIPES
+      .filter(r => (r.size || 3) === 3 && G.hasBlueprint(r.id))
+      .map(r => recipeCard(r).replace('<div class="recipe ', '<div class="recipe clickable" data-recipe="' + r.id + '" '))
+      .join('') || '<p class="note">还没有学会任何图纸 —— 把 📜 图纸拿到手上按 F 学习。</p>';
+    $('#craft-recipes').querySelectorAll('[data-recipe]').forEach(el => {
+      el.addEventListener('click', () => {
+        const r = G.autoFill(3, el.dataset.recipe);
+        toast(r.msg);
+      });
+    });
+    bindTips($('#craft-grid')); bindTips($('#craft-hot'));
+
+    $('#craft-hot').querySelectorAll('[data-hot]').forEach(el => {
+      el.addEventListener('click', () => {
+        const i = Number(el.dataset.hot);
+        selHot = (selHot === i ? null : i);
+        paintCraft(); paintBag();
+      });
+    });
+    bindCraftPanel(3, '#craft-grid');
+  }
+  function openCraft() { selHot = null; paintCraft(); craftEl.hidden = false; if (G.mark('craft3Seen')) paintTasks(); }
+  function closeCraft() { G.craftReturnAll(3); selHot = null; craftEl.hidden = true; }
+  $('#craft-close').addEventListener('click', closeCraft);
+  $('#craft-do').addEventListener('click', () => {
+    const r = G.craftDo(3);
+    toast(r.msg);
+    sfx(r.ok ? 'craft' : 'error');
+    if (r.ok) completeTask('craft');
+  });
+
+  /* 物品变化 → 所有打开的面板实时同步 */
+  G.onInvChange = function () {
+    paintHotbar();
+    if (!bagEl.hidden) paintBag();
+    if (!craftEl.hidden) paintCraft();
+    if (!chestEl.hidden) paintChest();
+  };
+  /* ---------------- 存档面板 ---------------- */
+  const saveText = $('#save-text');
+  $('#btn-save-now').addEventListener('click', () => { G.save(); });
+  $('#btn-export').addEventListener('click', () => {
+    saveText.value = G.exportText();
+    saveText.select();
+    toast('已导出，复制这串文字存好');
+  });
+  $('#btn-import').addEventListener('click', () => {
+    try {
+      G.importText(saveText.value);
+      G.zoom = G.state.settings.zoom;
+      paintHotbar(); paintTasks(); paintHud(); paintShop && paintShop();
+      toast('导入成功');
+    } catch (e) { toast('导入失败：不是有效存档'); }
+  });
+  $('#btn-reset').addEventListener('click', () => {
+    if (!confirm('清空所有进度，从头开始？')) return;
+    G.wipe();
+    G.state = G.newState(Date.now() & 0xffff);
+    paintHotbar(); paintTasks(); paintHud();
+    toast('已重来');
+  });
+
+  /* ---------------- 商人 ---------------- */
+  const shopEl = $('#shop');
+
+  function paintShop() {
+    $('#shop-coins').textContent = G.state.coins;
+    $('#shop-buy').innerHTML = D.SHOP.buy.map(b => {
+      const def = D.ITEMS[b.id];
+      return '<div class="card"><div class="big">' + (def.iconUrl ? '<img class="ico-img" src="' + def.iconUrl + '">' : def.emoji) + '</div>' +
+        '<div class="name">' + def.name + '</div>' +
+        '<div class="meta">' + def.desc + '</div>' +
+        '<div class="tag">' + b.price + ' 金币</div>' +
+        '<button data-buy="' + b.id + '">买</button></div>';
+    }).join('');
+    $('#shop-sell').innerHTML = D.SHOP.sell.map(b => {
+      const def = D.ITEMS[b.id];
+      const have = G.countItem(b.id);
+      return '<div class="card ' + (have ? '' : 'locked') + '"><div class="big">' + def.emoji + '</div>' +
+        '<div class="name">' + def.name + '</div>' +
+        '<div class="meta">你有 ' + have + ' 个</div>' +
+        '<div class="tag">' + b.price + ' 金币 / 个</div>' +
+        '<button data-sell="' + b.id + '" ' + (have ? '' : 'disabled') + '>卖</button></div>';
+    }).join('');
+
+    $('#shop-buy').querySelectorAll('[data-buy]').forEach(b => {
+      b.addEventListener('click', () => { const r = G.buy(b.dataset.buy, 1); toast(r.msg); sfx(r.ok ? 'coin' : 'error'); paintShop(); paintHotbar(); });
+    });
+    $('#shop-sell').querySelectorAll('[data-sell]').forEach(b => {
+      b.addEventListener('click', () => { const r = G.sell(b.dataset.sell, 1); toast(r.msg); sfx(r.ok ? 'coin' : 'error'); paintShop(); paintHotbar(); });
+    });
+  }
+  function openShop() { paintShop(); shopEl.hidden = false; if (G.mark('shopOpened')) paintTasks(); }
+  $('#shop-close').addEventListener('click', () => { shopEl.hidden = true; });
+
+  /* ---------------- 输入 ---------------- */
+  const keys = new Set();
+  function readKeys() {
+    let x = 0, y = 0;
+    if (keys.has('a') || keys.has('arrowleft')) x -= 1;
+    if (keys.has('d') || keys.has('arrowright')) x += 1;
+    if (keys.has('w') || keys.has('arrowup')) y -= 1;
+    if (keys.has('s') || keys.has('arrowdown')) y += 1;
+    return { x: x, y: y };
+  }
+
+  function pressF() {
+    if (!running) return;
+    const sel = G.selItem();
+    if (sel && sel.id.indexOf('bp_') === 0) { toast(G.learnBlueprint().msg); return; }
+    if (G.state.fishing.s !== 'idle') {
+      const r = G.fishingPress();
+      if (r) toast(r.msg);
+      if (r && r.msg && r.msg.indexOf('钓到了') === 0) sfx('fish');
+      else if (r && !r.ok) sfx('error');
+      return;
+    }
+    const tamed = G.tameNearby();
+    if (tamed) {
+      toast(tamed.msg);
+      sfx(tamed.ok ? 'tame' : 'error');
+      return;
+    }
+    if (sel && sel.id === 'bucket') { toast(G.bucketAction().msg); return; }
+    if (sel && sel.id === 'rod' && G.atWater()) { toast(G.startFishing().msg); return; }
+    const ft = G.frontTile();
+    if (G.shopAt(ft.c, ft.r)) { openShop(); return; }
+    doInteract();
+  }
+
+  function pressG() {
+    if (!running) return;
+    const r = G.throwHeld();
+    toast(r.msg);
+    sfx(r.ok ? 'click' : 'error');
+    paintTasks();
+  }
+
+  function pressB() {
+    if (bagEl.hidden) openBag();
+    else { G.craftReturnAll(2); selHot = null; bagEl.hidden = true; }
+  }
+
+  function pressE() { if (running) doGrab(); }
+
+  addEventListener('keydown', e => {
+    const k = e.key;
+    const low = k.toLowerCase();
+    if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(low)) e.preventDefault();
+    if (k === 'Tab') { e.preventDefault(); doSwitch(); return; }
+    if (k === 'Escape') { e.preventDefault(); if (menu.hidden) openMenu(); else closeMenu(); return; }
+    if (k === '`' || k === '·') { e.preventDefault(); setCursor(!cursorOn); return; }
+    if (k >= '1' && k <= '8') { G.mark('hotbarPicked'); selectSlot(Number(k) - 1); return; }
+    if (low === 'b') { pressB(); return; }
+    if (low === 'c') { toast('工作台在背包里用 2×2 做（按 B）'); return; }
+    if (low === 'g') { pressG(); return; }
+    if (low === 'f') { pressF(); return; }
+    if (low === 'e') { pressE(); return; }
+    keys.add(low);
+  });
+  addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+  addEventListener('blur', () => keys.clear());
+
+  function doInteract() {
+    if (!running) return;
+    const r = G.interact();
+    if (r.type === 'chest') { openChest(); return; }
+    if (r.type === 'workbench') { openCraft(); return; }
+    if (r.type === 'till') {
+      const h = G.till(r.c, r.r);
+      toast(h.msg);
+      sfx(h.ok ? 'hit' : 'error');
+      if (h.ok) { completeTask('till'); paintHotbar(); }
+      return;
+    }
+    if (r.type === 'farm') {
+      const h = G.farm(r.c, r.r);
+      if (h.msg) toast(h.msg);
+      if (h.ok) {
+        paintHotbar();
+        sfx('click');
+        if (h.msg.indexOf('种下') >= 0) completeTask('plant');
+      }
+      return;
+    }
+    if (r.type === 'harvest') {
+      const h = G.harvest(r.c, r.r);
+      if (h.msg) toast(h.msg);
+      else if (!h.ok) toast(h.msg);
+      if (h.ok) {
+        paintHotbar();
+        sfx(h.done ? 'harvest' : 'chop');
+        if (h.done) {
+          if (h.tile === T.TREE) completeTask('chop');
+          if (h.tile === T.ROCK) completeTask('mine');
+        }
+      } else {
+        sfx('error');
+      }
+      return;
+    }
+    toast('前面没有能操作的东西');
+  }
+
+  /* E：拾起空箱子 / 放下箱子；工作台同理 */
+  function doGrab() {
+    if (!running) return;
+    const s = G.state;
+    // 面前是工作台 → 收起来
+    const f = G.frontTile();
+    if (s.workbench.placed && f.c === s.workbench.c && f.r === s.workbench.r) {
+      const r = G.pickWorkbench();
+      toast(r.msg);
+      return;
+    }
+    // 手里有工作台且地上没有 → 放下
+    if (G.countItem('workbench') > 0 && !s.workbench.placed) {
+      const r = G.placeWorkbench();
+      toast(r.msg);
+      return;
+    }
+    const r = s.chest.placed ? G.pickUpChest() : G.placeChest();
+    toast(r.msg);
+  }
+
+  /* 时间面板 */
+  const timeRange = $('#time-range'), timeLabel = $('#time-label');
+  function openClock() {
+    const h = Number(G.clockText().split(':')[0]);
+    timeRange.value = String(h);
+    timeLabel.textContent = String(h).padStart(2, '0') + ':00';
+    timeEl.hidden = false;
+  }
+  timeRange.addEventListener('input', () => {
+    timeLabel.textContent = String(timeRange.value).padStart(2, '0') + ':00';
+  });
+  $('#time-apply').addEventListener('click', () => {
+    G.setClock(Number(timeRange.value));
+    toast('时间调到 ' + G.clockText());
+    timeEl.hidden = true;
+    paintHud();
+  });
+  $('#time-close').addEventListener('click', () => { timeEl.hidden = true; });
+  $('#hud-clock').addEventListener('click', openClock);
+
+  function overlayOpen() {
+    return !menu.hidden || !chestEl.hidden || !bagEl.hidden || !timeEl.hidden || !craftEl.hidden || !shopEl.hidden;
+  }
+
+  function doSwitch() {
+    if (!running) return;
+    const name = G.switchHero();
+    if (G.mark('switched')) paintTasks();
+    G.hero().path = [];
+    selectSlot(0);
+    toast('现在操控：' + name);
+    paintHud();
+  }
+
+  canvas.addEventListener('pointerdown', ev => {
+    if (!running || menu.hidden === false) return;
+    ev.preventDefault();
+    if (G.state.fishing.s !== 'idle') {
+      const r = G.fishingPress();
+      if (r) toast(r.msg);
+      return;
+    }
+    const rect = canvas.getBoundingClientRect();
+    const z = G.zoom;
+    const wx = (ev.clientX - rect.left) * (canvas.width / rect.width) / (G.dpr * z) + G.cam.x;
+    const wy = (ev.clientY - rect.top) * (canvas.height / rect.height) / (G.dpr * z) + G.cam.y;
+    const c = Math.floor(wx / TILE), r = Math.floor(wy / TILE);
+    const res = G.requestMove(c, r);
+    if (res && res.ok === false) toast(res.msg);
+  });
+
+  /* ---------------- 启动 ---------------- */
+  /* ---------------- 操作模式：PC / 移动端（只影响操作方式，存档互通） ---------------- */
+  const MODE_KEY = 'potato_otherworld_mode';
+  let mode = 'pc';
+  try { mode = localStorage.getItem(MODE_KEY) || 'pc'; } catch (e) { mode = 'pc'; }
+
+  function applyMode(m) {
+    mode = (m === 'mobile') ? 'mobile' : 'pc';
+    try { localStorage.setItem(MODE_KEY, mode); } catch (e) {}
+    document.body.classList.toggle('mode-mobile', mode === 'mobile');
+    const tasksEl = document.getElementById('tasks');
+    if (tasksEl) tasksEl.classList.toggle('collapsed', mode === 'mobile');
+    const touch = document.getElementById('touch');
+    if (touch) touch.hidden = (mode !== 'mobile');
+  }
+  G.getMode = () => mode;
+  applyMode(mode);
+
+  function startGame(chosen) {
+    applyMode(chosen || mode);
+    if (!G.load()) G.state = G.newState(Date.now() & 0xffff);
+    G.zoom = G.state.settings.zoom;
+
+    running = true;
+    $('#splash').hidden = true;
+    $('#hud').hidden = false;
+    paintHotbar();
+    selectSlot(G.state.sel | 0);
+    paintTasks();
+    paintHud();
+    updateCam();
+    toast(mode === 'mobile' ? '点地图走过去；右下角按钮操作；点左下头像换人' : '点地面走路；WASD 转身；F 交互；Tab 换人');
+
+    let last = performance.now();
+    let hudT = 0, fpsT = 0, frames = 0, saveT = 0;
+
+    function frame(now) {
+      let dt = (now - last) / 1000; last = now;
+      if (dt > 0.2) dt = 0.2;
+
+      if (running) {
+        G.update(dt, overlayOpen() ? { x: 0, y: 0 } : readKeys());
+        updateCam();
+        G.render(ctx, G.state, G.cam, view, now / 1000);
+
+        hudT += dt;
+        if (hudT > 0.2) { hudT = 0; paintHud(); tutorTick(); }
+
+        saveT += dt;
+        if (saveT > 10) {
+          saveT = 0;
+          if (G.state.settings.autosave) G.save(true);
+        }
+
+        frames++; fpsT += dt;
+        if (fpsT >= 0.5) {
+          if (G.state.settings.fps) $('#fps').textContent = Math.round(frames / fpsT) + ' fps';
+          frames = 0; fpsT = 0;
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  const enterMobileBtn = document.getElementById('btn-enter-mobile');
+  const enterPcBtn = document.getElementById('btn-enter-pc');
+  if (enterMobileBtn) enterMobileBtn.addEventListener('click', () => startGame('mobile'));
+  if (enterPcBtn) enterPcBtn.addEventListener('click', () => startGame('pc'));
+
+  /* 移动端按钮 */
+  function bindTouch(id, fn) {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); fn(); });
+  }
+  const modePc = document.getElementById('set-mode-pc');
+  const modeMobile = document.getElementById('set-mode-mobile');
+  if (modePc) modePc.addEventListener('click', () => applyMode('pc'));
+  if (modeMobile) modeMobile.addEventListener('click', () => applyMode('mobile'));
+
+  bindTouch('t-f', pressF);
+  bindTouch('t-e', pressE);
+  bindTouch('t-g', pressG);
+  bindTouch('t-b', pressB);
+  bindTouch('t-tab', () => doSwitch());
+  bindTouch('t-menu', () => { if (menu.hidden) openMenu(); else closeMenu(); });
+  bindTouch('t-save', () => G.save());
+
+  const tasksToggle = document.getElementById('tasks-toggle');
+  if (tasksToggle) tasksToggle.addEventListener('click', () => {
+    const el = document.getElementById('tasks');
+    if (el) el.classList.toggle('collapsed');
+  });
+
+  const portraitEl = document.getElementById('portrait');
+  if (portraitEl) portraitEl.addEventListener('click', () => { if (mode === 'mobile') doSwitch(); });
+
+  resize();
+  G.state = G.newState(20261129);
+  G.viewWorld = { w: view.w, h: view.h };
+  paintHotbar();
+  paintTasks();
+
+  /* 自动化测试钩子 */
+  window.POTATO = {
+    get state() { return G.state; },
+    get running() { return running; },
+    start: startGame,
+    move(c, r) { return G.requestMove(c, r); },
+    tile(c, r) { return W.tileAt(G.state.grid, c, r); },
+    walkable(c, r) { return W.walkable(G.state.grid, c, r); },
+    hero() { return G.state.hero; },
+    front() { return G.frontTile(); },
+    switchHero() { doSwitch(); },
+    teleport(id, c, r) { const ch = G.state.chars[id || G.state.hero]; ch.x = (c + 0.5) * TILE; ch.y = (r + .5) * TILE; ch.path = []; },
+    cam() { return G.cam; },
+    menu(on) { on ? openMenu() : closeMenu(); },
+    cursor(on) { setCursor(!!on); }
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', resize);
+})();
+</script>
+</body>
+</html>
