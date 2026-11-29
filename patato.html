@@ -290,6 +290,117 @@ body.mode-mobile #task-list{font-size:11px;line-height:1.7;max-height:150px}
 #codex-pets .note,#codex-mut .note{grid-column:1/-1;margin:2px 0 0}
 #codex-pets{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
 #codex-pets .card{padding:8px 10px;gap:2px}
+/* ================= 明亮版 UI（提高可读性） ================= */
+:root{
+  --ink:#2b2118;
+  --dim:#6f604b;
+  --panel:#fdf7ea;
+  --panel2:#f5e9d3;
+  --line:#d8c096;
+  --cream:#7a4a12;
+  --gold:#b0781a;
+}
+
+/* 首屏 */
+#splash{background:radial-gradient(circle at 50% 32%, #fffaf0 0%, #f2e2c2 55%, #e4cfa8 100%)}
+#splash h1{color:#4a3216;text-shadow:0 2px 0 rgba(255,255,255,.6)}
+#splash .tip{color:#6b5a41}
+.start-btn{color:#3a2a12}
+.start-btn.pc{color:#12303f}
+
+/* HUD */
+#hud .house,#hud .coins{background:rgba(253,247,234,.95);border-color:var(--line);color:var(--ink);box-shadow:0 2px 8px rgba(60,40,10,.18)}
+#hud .coins{color:#8a5a10}
+#hud .clock{background:rgba(253,247,234,.95);border-color:var(--line);color:#4a3a22}
+#hud .clock:hover{color:#2b2118;border-color:var(--gold)}
+#btn-menu{background:rgba(253,247,234,.95);border-color:var(--line);color:var(--ink);opacity:.92}
+body.show-cursor #btn-menu:hover{border-color:var(--gold)}
+#tasks{background:rgba(253,247,234,.97);border-color:var(--line);box-shadow:0 4px 14px rgba(60,40,10,.18)}
+#tasks-toggle{color:var(--ink)}
+#task-list{color:#3a2f20;font-size:13px;line-height:1.85}
+#task-list li.done{color:#9a8a72}
+#task-list li.cur{color:#8a5a10;font-weight:700}
+#portrait{background:radial-gradient(circle at 35% 30%, #fff6e2, #e6d2ab);border-color:#c69a45;box-shadow:0 4px 12px rgba(60,40,10,.3)}
+#portrait-name{background:rgba(253,247,234,.96);border-color:var(--line);color:#3a2a12}
+#hotbar{background:rgba(253,247,234,.95);border-color:var(--line);box-shadow:0 4px 14px rgba(60,40,10,.2)}
+.slot{background:#fffdf7;border-color:#d9c7a4}
+.slot .n{color:#8b7b62;font-size:11px}
+.slot .cnt{color:#2b2118;text-shadow:0 1px 0 #fff}
+.slot.sel{border-color:#c58f1f;background:#ffeec4}
+.slot.picked{background:#ffe9b8}
+#hint{background:rgba(253,247,234,.97);color:#3a2a12;border-color:#c58f1f}
+#fps{color:#5c4d38}
+#toast span{background:rgba(253,247,234,.98);border-color:var(--line);color:#2b2118;box-shadow:0 4px 14px rgba(60,40,10,.22);font-size:14px}
+#tip{background:#fffaf0;border-color:var(--line);color:#2b2118;box-shadow:0 6px 18px rgba(60,40,10,.25);font-size:13px}
+
+/* 弹窗遮罩别糊成黑的 */
+#build,#craft,#shop,#chest,#bag,#time-panel,#menu{background:rgba(46,38,26,.34)}
+
+/* 面板容器 */
+.menu-box,.chest-box,.bag-box{background:var(--panel);border-color:var(--line);box-shadow:0 18px 50px rgba(50,35,12,.28)}
+.menu-box header,.chest-box header,.bag-box header{border-bottom-color:var(--line)}
+#menu-close,#chest-close,#bag-close,#time-close,#build-close,#craft-close{background:var(--panel2);border-color:var(--line);color:var(--ink)}
+.menu-tabs button{color:#5c4d38;border-color:var(--line)}
+.menu-tabs button.on{color:#3a2a12;background:#ffe6ae;border-color:#c58f1f}
+.tab{color:var(--ink)}
+.set{background:var(--panel2);border-color:var(--line);color:var(--ink)}
+.note{color:#6a5a43;font-size:13.5px}
+.keys{color:var(--ink);font-size:14.5px}
+.keys b{color:#7a4a12}
+.codex-row span{background:var(--panel2);border-color:var(--line)}
+#btn-quit{color:#8a1f14;background:#ffe3dc;border-color:#e3a99c}
+#save-text{background:#fffdf7;color:#2b2118;border-color:var(--line)}
+.row button{background:var(--panel2);border-color:var(--line);color:var(--ink)}
+.row button:hover{border-color:var(--gold)}
+.row button.danger{color:#8a1f14;background:#ffe3dc;border-color:#e3a99c}
+.seg button{background:var(--panel2);border-color:var(--line);color:var(--ink)}
+
+/* 卡片 / 图纸 */
+.card{background:#fffdf7;border-color:#e0cda6;font-size:13.5px}
+.card .name{color:#2b2118}
+.card .meta{color:#6a5a43;font-size:12.5px}
+.card .tag{color:#9a6512}
+.card.locked{opacity:.8}
+.card button{background:#ffd98a;color:#3a2a12}
+.card button:disabled{background:#e8dfcb;color:#9a8a72}
+.card .big{filter:none}
+.recipe{background:#fffdf7;border-color:#e0cda6}
+.recipe .rn{color:#2b2118}
+.recipe .rk{color:#6a5a43}
+.recipe .rp i{background:#f1e4cc}
+.recipe.unknown{opacity:.6}
+
+/* 箱子 / 背包 / 时间 */
+.chest-row{background:#fffdf7;border-color:#e0cda6}
+.chest-row .nm{color:#2b2118}
+.chest-row .ds{color:#6a5a43}
+.bag-label{color:#6a5a43;font-size:12.5px}
+.chest-box .wide,#chest-all{background:#ffd98a;color:#3a2a12}
+.chest-row button{background:#ffd98a;color:#3a2a12}
+.slot-grid .slot{background:#fffdf7;border-color:#d9c7a4}
+#time-label{color:#2b2118}
+
+/* 移动端按钮 */
+.tbtn{background:rgba(253,247,234,.96);border-color:#c9b48c;color:#2b2118;box-shadow:0 4px 12px rgba(60,40,10,.25)}
+.tbtn small{color:#6a5a43}
+.tbtn:active{background:#ffe6ae;border-color:#c58f1f}
+/* 明亮版：关掉毛玻璃，低配/手机更流畅 */
+#hud .house,#hud .coins,#hud .clock,#tasks,#hotbar,.tbtn,#tip,#btn-menu{backdrop-filter:none !important}
+/* 明亮版收尾：对比与可点区域 */
+#splash h1{color:#33240f}
+#splash .tip{color:#55452f}
+#btn-menu{opacity:.95;pointer-events:auto;cursor:pointer}
+.menu-tabs button.on{background:#f2c96a;border-color:#b8882a;color:#3a2a12}
+.card.locked .big{opacity:.5}
+.bag-box .slot,.slot-grid .slot{color:#2b2118}
+#bag-craft-do,#craft-do{background:#ffd98a;border:1px solid #d2a64a;color:#3a2a12;border-radius:9px;padding:8px 14px;font:inherit;font-size:13px;cursor:pointer;min-height:38px}
+#bag-craft-do:hover,#craft-do:hover{filter:brightness(1.04)}
+/* 手机：快捷栏收进屏宽，别被裁掉 */
+body.mode-mobile #hotbar{width:calc(100vw - 16px);left:8px;transform:none;gap:4px;padding:5px;justify-content:space-between}
+body.mode-mobile #hotbar .slot{width:40px;height:40px}
+body.mode-mobile #hotbar .slot .ico{font-size:20px}
+body.mode-mobile #hotbar .slot .ico-img{width:22px;height:22px}
+body.mode-mobile #task-list{font-size:12px}
 </style>
 </head>
 <body>
@@ -2477,7 +2588,7 @@ body.mode-mobile #task-list{font-size:11px;line-height:1.7;max-height:150px}
     emoji(ctx, ch.id === 'potato' ? '🥔' : '👻', ch.x, y - 38, 22);
     // 名字
     if (isHero) label(ctx, def.name + '（你）', ch.x, y - 62, 11, '#fff7e2');
-    else label(ctx, def.name, ch.x, y - 62, 10, '#bfe3ff');
+    else label(ctx, def.name, ch.x, y - 76, 10, '#bfe3ff');
   }
 
   /* 把 emoji 预渲染成一张更"实"的图（只算一次，避免每帧 filter 拖慢） */
