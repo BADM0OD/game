@@ -405,6 +405,22 @@ body.mode-mobile #task-list{font-size:12px}
 body.mode-mobile #hud .bl{bottom:calc(76px + env(safe-area-inset-bottom))}
 body.mode-mobile #portrait{width:46px;height:46px;font-size:22px}
 body.mode-mobile #portrait-name{font-size:11px}
+/* ---------- 小地图 ---------- */
+#minimap{
+  display:block;width:132px;height:99px;border-radius:10px;border:1px solid var(--line);
+  background:#8ccf6a;image-rendering:pixelated;pointer-events:none;
+  box-shadow:0 2px 8px rgba(60,40,10,.18);
+}
+
+/* ---------- 鼠标模式：界面可点，指引列表可滚动 ---------- */
+body.show-cursor #hud .tr,body.show-cursor #tasks{pointer-events:auto}
+#task-list{pointer-events:auto;scrollbar-width:thin;scrollbar-color:#c9a45f transparent}
+#task-list::-webkit-scrollbar{width:9px}
+#task-list::-webkit-scrollbar-thumb{background:#d3b06a;border-radius:6px;border:2px solid #fdf7ea}
+#task-list::-webkit-scrollbar-track{background:rgba(0,0,0,.04);border-radius:6px}
+#task-list li{cursor:pointer;padding:2px 6px;border-radius:6px}
+#task-list li:hover{background:#f1e3c7}
+body.show-cursor #btn-menu{pointer-events:auto}
 </style>
 </head>
 <body>
@@ -426,6 +442,7 @@ body.mode-mobile #portrait-name{font-size:11px}
   <div class="tl">
     <div class="house">🏠 小屋 <b id="hud-house">Lv.1</b></div>
     <div class="coins">🪙 <b id="hud-coins">0</b></div>
+    <canvas id="minimap" width="132" height="99" title="小地图：红=你，蓝=同伴，棕=小屋，橙=商人（按 ·~ 呼出鼠标后可点界面）"></canvas>
     <button class="clock" id="hud-clock" type="button" title="点一下调时间">06:00</button>
   </div>
 
@@ -3129,16 +3146,29 @@ body.mode-mobile #portrait-name{font-size:11px}
   function selectSlot(i) { G.state.sel = i; paintHotbar(); }
 
   let lastTutorDone = 0;
+  let lastTutorHtml = '';
   function paintTasks() {
     const total = D.TUTOR.length;
     const done = D.TUTOR.filter(t => G.marked(t.id)).length;
     $('#task-count').textContent = done + '/' + total;
     const cur = D.TUTOR.find(t => !G.marked(t.id));
-    $('#task-list').innerHTML = D.TUTOR.map(t => {
+    const html = D.TUTOR.map(t => {
       const d = G.marked(t.id);
       const cls = d ? 'done' : (cur && cur.id === t.id ? 'cur' : '');
       return '<li class="' + cls + '">' + t.text + '</li>';
     }).join('');
+    // 只有内容变了才重建 DOM，否则拖右侧滑块会被 5 次/秒的重绘打断
+    if (html !== lastTutorHtml) {
+      lastTutorHtml = html;
+      const listEl = $('#task-list');
+      listEl.innerHTML = html;
+      listEl.querySelectorAll('li').forEach((li, i) => {
+        li.addEventListener('click', () => {
+          const item = D.TUTOR[i];
+          if (item) toast((G.marked(item.id) ? '✓ ' : '→ ') + item.text);
+        });
+      });
+    }
 
     if (done > lastTutorDone) {
       const just = D.TUTOR.filter(t => G.marked(t.id));
@@ -3175,6 +3205,97 @@ body.mode-mobile #portrait-name{font-size:11px}
   function setCursor(on) {
     cursorOn = !!on;
     document.body.classList.toggle('show-cursor', cursorOn);
+    if (running) {
+      toast(cursorOn ? '鼠标模式：点界面 / 拖指引右侧滑块，点地图不会走' : '鼠标收回：点地图走路');
+    }
+  }
+
+  /* ---------------- 小地图 ---------------- */
+  const mmEl = document.getElementById('minimap');
+  const mmCtx = mmEl ? mmEl.getContext('2d') : null;
+  const MM_COLOR = {
+    0: '#8ccf6a', 1: '#7fc060', 2: '#2f6b3a', 3: '#b9c0c8',
+    4: '#63b3d8', 5: '#b07a4c', 6: '#b0895a', 7: '#e0c48c'
+  };
+  let mmBase = null, mmBuiltAt = 0;
+
+  function buildMinimapBase() {
+    const cv = document.createElement('canvas');
+    cv.width = mmEl.width; cv.height = mmEl.height;
+    const g = cv.getContext('2d');
+    const sx = cv.width / D.WORLD.cols, sy = cv.height / D.WORLD.rows;
+    const grid = G.state.grid;
+    for (let r = 0; r < D.WORLD.rows; r++) {
+      for (let c = 0; c < D.WORLD.cols; c++) {
+        const t = grid[r * D.WORLD.cols + c];
+        g.fillStyle = MM_COLOR[t] || '#8ccf6a';
+        g.fillRect(c * sx, r * sy, sx + 0.5, sy + 0.5);
+      }
+    }
+    return cv;
+  }
+
+  function mmDot(x, y, color, rad, ring) {
+    const sx = mmEl.width / D.WORLD.cols, sy = mmEl.height / D.WORLD.rows;
+    const px = (x / TILE) * sx, py = (y / TILE) * sy;
+    if (ring) {
+      mmCtx.beginPath(); mmCtx.arc(px, py, rad + 1.6, 0, Math.PI * 2);
+      mmCtx.fillStyle = '#fffdf7'; mmCtx.fill();
+    }
+    mmCtx.beginPath(); mmCtx.arc(px, py, rad, 0, Math.PI * 2);
+    mmCtx.fillStyle = color; mmCtx.fill();
+  }
+
+  function paintMinimap() {
+    if (!mmCtx) return;
+    const now = Date.now();
+    if (!mmBase || now - mmBuiltAt > 1500) { mmBase = buildMinimapBase(); mmBuiltAt = now; }
+
+    const w = mmEl.width, h = mmEl.height;
+    mmCtx.clearRect(0, 0, w, h);
+    mmCtx.save();
+    mmCtx.beginPath();
+    mmCtx.roundRect(0, 0, w, h, 8);
+    mmCtx.clip();
+    mmCtx.drawImage(mmBase, 0, 0);
+
+    const sx = w / D.WORLD.cols, sy = h / D.WORLD.rows;
+
+    // 小屋（画个明显的小房子）
+    const hx = (D.HOUSE.c + D.HOUSE.w / 2) * sx;
+    const hy = (D.HOUSE.r + D.HOUSE.h / 2) * sy;
+    mmCtx.fillStyle = '#fff3d6';
+    mmCtx.fillRect(hx - 4.5, hy - 4.5, 9, 9);
+    mmCtx.fillStyle = '#b4552f';
+    mmCtx.beginPath();
+    mmCtx.moveTo(hx - 5, hy - 1.5);
+    mmCtx.lineTo(hx, hy - 5.5);
+    mmCtx.lineTo(hx + 5, hy - 1.5);
+    mmCtx.closePath();
+    mmCtx.fill();
+    mmCtx.fillStyle = '#8a4a2c';
+    mmCtx.fillRect(hx - 3.5, hy - 0.5, 7, 5);
+    mmCtx.fillStyle = '#ffd98a';
+    mmCtx.fillRect(hx - 1, hy + 1.5, 2, 3);
+
+    // 商人
+    const mx = (D.MERCHANT.c + 0.5) * sx, my = (D.MERCHANT.r + 0.5) * sy;
+    mmCtx.beginPath(); mmCtx.arc(mx, my, 3.6, 0, Math.PI * 2);
+    mmCtx.fillStyle = '#e08a1e'; mmCtx.fill();
+    mmCtx.lineWidth = 1.2; mmCtx.strokeStyle = '#fff3d6'; mmCtx.stroke();
+
+    // 跟随宠物
+    (G.state.followers || []).forEach(f => mmDot(f.x, f.y, '#9b6bd6', 1.4));
+
+    // 两个角色
+    const buddy = G.state.chars[G.state.hero === 'potato' ? 'other' : 'potato'];
+    mmDot(buddy.x, buddy.y, '#2f7fbf', 2.2, true);
+    const me = G.hero();
+    mmDot(me.x, me.y, '#e0492f', 2.6, true);
+
+    mmCtx.restore();
+    mmCtx.strokeStyle = 'rgba(120,90,40,.35)'; mmCtx.lineWidth = 1;
+    mmCtx.beginPath(); mmCtx.roundRect(0.5, 0.5, w - 1, h - 1, 8); mmCtx.stroke();
   }
   function paintCodex() {
     const s = G.state;
@@ -3718,6 +3839,7 @@ body.mode-mobile #portrait-name{font-size:11px}
 
   canvas.addEventListener('pointerdown', ev => {
     if (!running || menu.hidden === false) return;
+    if (cursorOn && G.state.fishing.s === 'idle') return;   // 鼠标模式：点地图不移动
     ev.preventDefault();
     if (G.state.fishing.s !== 'idle') {
       const r = G.fishingPress();
@@ -3763,6 +3885,7 @@ body.mode-mobile #portrait-name{font-size:11px}
     selectSlot(G.state.sel | 0);
     paintTasks();
     paintHud();
+    paintMinimap();
     updateCam();
     toast(mode === 'mobile' ? '点地图走过去；右下角按钮操作；点左下头像换人' : '点地面走路；WASD 转身；F 交互；Tab 换人');
 
@@ -3779,7 +3902,7 @@ body.mode-mobile #portrait-name{font-size:11px}
         G.render(ctx, G.state, G.cam, view, now / 1000);
 
         hudT += dt;
-        if (hudT > 0.2) { hudT = 0; paintHud(); tutorTick(); }
+        if (hudT > 0.2) { hudT = 0; paintHud(); tutorTick(); paintMinimap(); }
 
         saveT += dt;
         if (saveT > 10) {
